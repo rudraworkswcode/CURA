@@ -353,6 +353,13 @@ export default function NurseRequestsPanel({
                           </button>
                           <button
                             type="button"
+                            onClick={() => onOpenPatientRounds(req.patient_id, "timeline")}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
+                          >
+                            Care Timeline
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => onOpenPatientRounds(req.patient_id, "handoff")}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
                           >
