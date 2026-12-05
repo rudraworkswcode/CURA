@@ -11,9 +11,12 @@ expo-env.d.ts
 .env
 .env*.local
 
-# Native / generated folders (Expo Go only — do not commit native builds)
+# Native / build outputs & signing keys
 /ios
 /android
+*.apk
+*.aab
+*.keystore
 .kotlin/
 *.orig.*
 *.jks
