@@ -18,26 +18,31 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
   const [vitals, setVitals] = useState(null);
   const [refills, setRefills] = useState([]);
   const [nurseRequests, setNurseRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setLoading(true);
       setError("");
       try {
-        const [prof, vit, ref, reqs] = await Promise.all([
+        const results = await Promise.allSettled([
           curaApi.getExcipientProfile(patient.id),
           curaApi.getVitals(patient.id, 14),
           curaApi.listRefills(patient.id),
           curaApi.listNurseRequests({ patientId: patient.id }),
         ]);
         if (!active) return;
-        setProfile(prof);
-        setVitals(vit);
-        setRefills(ref.dispatches || []);
-        setNurseRequests(reqs.requests || []);
-      } catch (err) {
-        if (active) setError(err.message);
+        const [profRes, vitRes, refRes, reqsRes] = results;
+        if (profRes.status === "fulfilled") setProfile(profRes.value);
+        if (vitRes.status === "fulfilled") setVitals(vitRes.value);
+        if (refRes.status === "fulfilled") setRefills(refRes.value.dispatches || []);
+        if (reqsRes.status === "fulfilled") setNurseRequests(reqsRes.value.requests || []);
+        const firstErr = results.find((r) => r.status === "rejected");
+        if (firstErr) setError(firstErr.reason?.message || "Some care details could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
       }
     }
     load();
@@ -51,6 +56,14 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
   const pendingNurse = nurseRequests.find((r) => r.status === "pending") || null;
   const alerts = profile?.unresolved_alerts || [];
   const activeMeds = profile?.active_prescriptions || [];
+
+  if (loading && !profile && !vitals) {
+    return (
+      <section className="bg-card border border-border rounded-2xl p-8 text-center text-sm text-muted shadow-sm">
+        Loading {patient.full_name}&apos;s daily care plan...
+      </section>
+    );
+  }
 
   if (view === "vitals") {
     const danger = vitals?.sliding_scale_rules?.rules_json?.danger_thresholds;
