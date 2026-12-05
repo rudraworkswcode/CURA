@@ -207,6 +207,7 @@ export default function AuthModal({
       shiftLabel: role === "nurse" ? shiftLabel : null,
       patientId: null,
       patientIds: [],
+      acceptedPatientIds: [],
       createdAt: new Date().toISOString(),
     };
 

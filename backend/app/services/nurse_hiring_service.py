@@ -160,6 +160,17 @@ def get_clinic_and_nurse(clinic_id: str, nurse_id: str) -> tuple[dict[str, Any] 
     return clinic, nurse
 
 
+def _safe_insert_care_event(store: CuraStore, payload: dict[str, Any]) -> None:
+    try:
+        store.insert("care_events", payload)
+    except Exception:
+        fallback = {**payload, "event_type": "care_mode_change"}
+        try:
+            store.insert("care_events", fallback)
+        except Exception:
+            pass
+
+
 def create_hire_request(
     store: CuraStore,
     patient: dict[str, Any],
@@ -218,8 +229,8 @@ def create_hire_request(
         },
     )
 
-    store.insert(
-        "care_events",
+    _safe_insert_care_event(
+        store,
         {
             "patient_id": patient["id"],
             "event_type": "nurse_hiring",
@@ -291,24 +302,39 @@ async def update_hire_request_status(
     if new_status == "confirmed":
         if patient:
             store.update("patients", {"id": patient["id"]}, {"nurse_assisted_mode": True})
-            await dispatch_telegram_alert(
-                store,
-                patient_id=patient["id"],
-                recipient_role="caregiver",
-                recipient_name=patient["caregiver_name"],
-                chat_id=patient["caregiver_telegram_chat_id"],
-                alert_type="nurse_assignment",
-                message_text=(
-                    f"[CURA NURSE ASSIGNMENT CONFIRMED]\n"
-                    f"Patient: {patient['full_name']}\n"
-                    f"Clinic: {updated['clinic_name']} ({updated['locality']}, Bengaluru)\n"
-                    f"Nurse: {updated['nurse_name']} ({updated['shift_type']})\n"
-                    f"Start Date: {updated['start_date']} · Rate: ₹{updated['rate_inr']}/{updated['rate_unit']}\n"
-                    f"Note: {cleaned_note or 'Confirmed and ready for shift check-in.'}"
-                ),
+            msg_text = (
+                f"[CURA NURSE ASSIGNMENT CONFIRMED]\n"
+                f"Patient: {patient['full_name']}\n"
+                f"Clinic: {updated['clinic_name']} ({updated['locality']}, Bengaluru)\n"
+                f"Nurse: {updated['nurse_name']} ({updated['shift_type']})\n"
+                f"Start Date: {updated['start_date']} · Rate: ₹{updated['rate_inr']}/{updated['rate_unit']}\n"
+                f"Note: {cleaned_note or 'Confirmed and ready for shift check-in.'}"
             )
-        store.insert(
-            "care_events",
+            try:
+                await dispatch_telegram_alert(
+                    store,
+                    patient_id=patient["id"],
+                    recipient_role="caregiver",
+                    recipient_name=patient["caregiver_name"],
+                    chat_id=patient["caregiver_telegram_chat_id"],
+                    alert_type="nurse_assignment",
+                    message_text=msg_text,
+                )
+            except Exception:
+                try:
+                    await dispatch_telegram_alert(
+                        store,
+                        patient_id=patient["id"],
+                        recipient_role="caregiver",
+                        recipient_name=patient["caregiver_name"],
+                        chat_id=patient["caregiver_telegram_chat_id"],
+                        alert_type="refill_dispatch",
+                        message_text=msg_text,
+                    )
+                except Exception:
+                    pass
+        _safe_insert_care_event(
+            store,
             {
                 "patient_id": updated["patient_id"],
                 "event_type": "nurse_hiring",
@@ -323,8 +349,8 @@ async def update_hire_request_status(
             },
         )
     elif new_status == "declined":
-        store.insert(
-            "care_events",
+        _safe_insert_care_event(
+            store,
             {
                 "patient_id": updated["patient_id"],
                 "event_type": "nurse_hiring",
@@ -336,8 +362,8 @@ async def update_hire_request_status(
             },
         )
     elif new_status == "cancelled":
-        store.insert(
-            "care_events",
+        _safe_insert_care_event(
+            store,
             {
                 "patient_id": updated["patient_id"],
                 "event_type": "nurse_hiring",

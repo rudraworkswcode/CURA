@@ -25,6 +25,7 @@ const CLINIC_FILTER_OPTIONS = [
 
 export default function NurseRequestsPanel({
   nurseName,
+  acceptedPatientIds = [],
   refreshKey = 0,
   onDataMutated,
   onOpenPatientRounds,
@@ -80,7 +81,7 @@ export default function NurseRequestsPanel({
           : `Declined request for ${updated.patient_name}. Caregiver portal updated.`,
       );
       await loadRequests();
-      onDataMutated();
+      onDataMutated(updated);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -332,24 +333,33 @@ export default function NurseRequestsPanel({
                       Confirmed by <strong>{req.responded_by || req.nurse_name}</strong>
                       {req.response_note ? ` — "${req.response_note}"` : ""}
                     </div>
-                    {onOpenPatientRounds && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onOpenPatientRounds(req.patient_id, "vitals")}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tiffany-soft text-ink text-xs font-semibold hover:bg-tiffany/30"
-                        >
-                          Open Vitals Rounds <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onOpenPatientRounds(req.patient_id, "handoff")}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
-                        >
-                          Shift Handoff
-                        </button>
-                      </div>
-                    )}
+                    {onOpenPatientRounds &&
+                      ((req.responded_by || "").trim().toLowerCase() === (nurseName || "").trim().toLowerCase() ||
+                        acceptedPatientIds.includes(req.patient_id)) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onOpenPatientRounds(req.patient_id, "vitals")}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tiffany-soft text-ink text-xs font-semibold hover:bg-tiffany/30"
+                          >
+                            Clinical Vitals &amp; Drift <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenPatientRounds(req.patient_id, "excipients")}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
+                          >
+                            Excipient Audit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenPatientRounds(req.patient_id, "handoff")}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
+                          >
+                            Shift Handoff
+                          </button>
+                        </div>
+                      )}
                   </div>
                 ) : (
                   req.response_note && (
