@@ -88,14 +88,15 @@ export default function HowItWorksShowcase() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-[11px] uppercase tracking-[0.16em] text-[#C86D4B] font-semibold">
-            How it works
+            Clinical Workflow
           </div>
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mt-1">
-            Simple daily care, in four steps.
+            Structured elder care, from prescription to handoff.
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-muted max-w-sm">
-          Select any step to watch how CURA guides daily medicines, vitals, and nurse handoffs.
+          Select any stage to preview how CURA verifies formulations, enforces physician-set
+          thresholds, and coordinates nursing care.
         </p>
       </div>
 
