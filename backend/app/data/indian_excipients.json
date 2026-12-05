@@ -1,0 +1,145 @@
+[
+  {
+    "brand_name": "Telma 40",
+    "aliases": ["Telma-40", "Telma 40mg"],
+    "active_salt": "Telmisartan",
+    "strength": "40 mg",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sodium Hydroxide", "category": "sodium", "mg_per_unit": 18.5, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Sorbitol", "category": "sugar", "mg_per_unit": 168.6, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Povidone K25", "category": "binder", "mg_per_unit": 12.0, "risk_tags": [] },
+      { "name": "Meglumine", "category": "binder", "mg_per_unit": 12.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 4.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Telmikind 40",
+    "aliases": ["Telmikind-40", "Telmikind 40mg"],
+    "active_salt": "Telmisartan",
+    "strength": "40 mg",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 22.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Mannitol", "category": "sugar", "mg_per_unit": 140.0, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Tartrazine (FD&C Yellow 5)", "category": "dye", "mg_per_unit": 0.4, "risk_tags": ["tartrazine", "azo_dye"] },
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 45.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Jan Aushadhi Telmisartan 40",
+    "aliases": ["PMBJP Telmisartan 40", "Telmisartan 40 Jan Aushadhi"],
+    "active_salt": "Telmisartan",
+    "strength": "40 mg",
+    "is_jan_aushadhi": true,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 24.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 85.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Povidone", "category": "binder", "mg_per_unit": 10.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Glycomet 500 SR",
+    "aliases": ["Glycomet SR 500", "Glycomet-500 SR"],
+    "active_salt": "Metformin Hydrochloride",
+    "strength": "500 mg SR",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Hypromellose (HPMC SR Polymer)", "category": "binder", "mg_per_unit": 110.0, "risk_tags": ["sr_release_polymer"] },
+      { "name": "Sodium Carboxymethylcellulose", "category": "sodium", "mg_per_unit": 14.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Jan Aushadhi Metformin 500 SR",
+    "aliases": ["PMBJP Metformin 500 SR", "Metformin 500 SR Jan Aushadhi"],
+    "active_salt": "Metformin Hydrochloride",
+    "strength": "500 mg SR",
+    "is_jan_aushadhi": true,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Hypromellose (HPMC SR Polymer)", "category": "binder", "mg_per_unit": 105.0, "risk_tags": ["sr_release_polymer"] },
+      { "name": "Sodium Lauryl Sulfate", "category": "sodium", "mg_per_unit": 16.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Sucrose Coating", "category": "sugar", "mg_per_unit": 95.0, "risk_tags": ["diabetes_hidden_sugar"] }
+    ]
+  },
+  {
+    "brand_name": "Thyronorm 50mcg",
+    "aliases": ["Thyronorm 50", "Thyronorm 50 mcg"],
+    "active_salt": "Levothyroxine Sodium",
+    "strength": "50 mcg",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": true,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 60.0, "risk_tags": [] },
+      { "name": "Mannitol", "category": "sugar", "mg_per_unit": 20.0, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 6.0, "risk_tags": ["hypertension_sodium"] }
+    ]
+  },
+  {
+    "brand_name": "Eltroxin 50mcg",
+    "aliases": ["Eltroxin 50", "Eltroxin 50 mcg"],
+    "active_salt": "Levothyroxine Sodium",
+    "strength": "50 mcg",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": true,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sodium Citrate", "category": "sodium", "mg_per_unit": 10.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Acacia Gum", "category": "binder", "mg_per_unit": 15.0, "risk_tags": [] },
+      { "name": "Lactose Anhydrous", "category": "allergen", "mg_per_unit": 55.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] }
+    ]
+  },
+  {
+    "brand_name": "Jan Aushadhi Levothyroxine 50mcg",
+    "aliases": ["PMBJP Levothyroxine 50mcg", "Levothyroxine 50mcg Jan Aushadhi"],
+    "active_salt": "Levothyroxine Sodium",
+    "strength": "50 mcg",
+    "is_jan_aushadhi": true,
+    "is_nti_drug": true,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 65.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 8.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Maize Starch", "category": "binder", "mg_per_unit": 22.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Amlong 5",
+    "aliases": ["Amlong 5mg", "Amlodipine 5mg"],
+    "active_salt": "Amlodipine Besylate",
+    "strength": "5 mg",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 11.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Calcium Hydrogen Phosphate", "category": "binder", "mg_per_unit": 40.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Amaryl 1",
+    "aliases": ["Amaryl 1mg", "Glimepiride 1mg"],
+    "active_salt": "Glimepiride",
+    "strength": "1 mg",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 137.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 9.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Sodium Metabisulfite", "category": "allergen", "mg_per_unit": 0.5, "risk_tags": ["sulfites"] },
+      { "name": "Sunset Yellow FCF", "category": "dye", "mg_per_unit": 0.3, "risk_tags": ["azo_dye"] }
+    ]
+  }
+]

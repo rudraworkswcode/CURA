@@ -1,0 +1,109 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+
+async function request(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.detail || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.errorCode = data.error_code || "API_ERROR";
+    throw err;
+  }
+  return data;
+}
+
+export const curaApi = {
+  baseUrl: API_BASE,
+  docsUrl: API_BASE.replace(/\/api\/v1\/?$/, "/docs"),
+
+  getHealth: () => request("/health"),
+  listPatients: () => request("/patients"),
+  getPatient: (id) => request(`/patients/${id}`),
+
+  updateCareMode: (id, nurseAssistedMode, updatedByRole = "caregiver") =>
+    request(`/patients/${id}/care-mode`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nurse_assisted_mode: nurseAssistedMode,
+        updated_by_role: updatedByRole,
+      }),
+    }),
+
+  searchExcipientCatalog: (q = "") =>
+    request(`/excipients/catalog?q=${encodeURIComponent(q)}`),
+
+  getExcipientProfile: (id) => request(`/patients/${id}/excipients/profile`),
+
+  analyzeExcipientManual: (id, payload) =>
+    request(`/patients/${id}/excipients/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  analyzeExcipientImage: (id, file, actorRole = "caregiver", saveToRegimen = true) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("actor_role", actorRole);
+    form.append("save_to_regimen", String(saveToRegimen));
+    return request(`/patients/${id}/excipients/analyze-image`, {
+      method: "POST",
+      body: form,
+    });
+  },
+
+  getVitals: (id, days = 14) => request(`/patients/${id}/vitals?days=${days}`),
+
+  logVitals: (id, payload) =>
+    request(`/patients/${id}/vitals`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  updateSlidingScale: (id, payload) =>
+    request(`/patients/${id}/sliding-scale`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  evaluateDrift: (id, windowDays = 10) =>
+    request(`/patients/${id}/drift/evaluate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ window_days: windowDays }),
+    }),
+
+  getTimeline: (id, days = 14) => request(`/patients/${id}/timeline?days=${days}`),
+
+  getHandoff: (id) => request(`/patients/${id}/handoff`),
+
+  createHandoff: (id, payload) =>
+    request(`/patients/${id}/handoff`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  listRefills: (id) => request(`/patients/${id}/refills`),
+
+  dispatchRefill: (id, payload) =>
+    request(`/patients/${id}/refills/dispatch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  getTelegramPreview: ({ patientId = "", recipientRole = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (patientId) params.set("patient_id", patientId);
+    if (recipientRole) params.set("recipient_role", recipientRole);
+    const qs = params.toString();
+    return request(`/telegram/preview${qs ? `?${qs}` : ""}`);
+  },
+
+  clearTelegramPreview: () =>
+    request("/telegram/preview", { method: "DELETE" }),
+};

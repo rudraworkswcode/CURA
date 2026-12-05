@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Semantic design tokens — replace directly with DESIGN.md palette when added to project root */
+:root {
+  --cura-surface: #f7f8fa;
+  --cura-card: #ffffff;
+  --cura-ink: #0f172a;
+  --cura-muted: #475569;
+  --cura-border: #e2e8f0;
+  --cura-primary: #0f766e;
+  --cura-primary-soft: #f0fdfa;
+  --cura-safe: #15803d;
+  --cura-warn: #b45309;
+  --cura-danger: #b91c1c;
+}
