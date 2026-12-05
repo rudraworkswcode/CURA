@@ -101,3 +101,15 @@ def test_create_patient_onboarding_starts_with_clean_empty_regimen(client):
 
     vitals = client.get(f"/api/v1/patients/{created['id']}/vitals").json()
     assert vitals["logs"] == []
+
+
+def test_vercel_cors_preflight_allowed(client):
+    res = client.options(
+        "/api/v1/assistant/chat",
+        headers={
+            "Origin": "https://cura-sahaya.vercel.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers.get("access-control-allow-origin") in ("*", "https://cura-sahaya.vercel.app")

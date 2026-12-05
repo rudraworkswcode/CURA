@@ -75,10 +75,24 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-origins = [o.strip() for o in settings.cors_allow_origins.split(",") if o.strip()] or ["*"]
+DEFAULT_FRONTEND_ORIGINS = (
+    "https://cura-sahaya.vercel.app",
+    "https://rudraworkswcode.github.io",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+)
+configured_origins = [o.strip() for o in settings.cors_allow_origins.split(",") if o.strip()]
+if not configured_origins or "*" in configured_origins:
+    origins = ["*"]
+    origin_regex = None
+else:
+    origins = list(dict.fromkeys([*configured_origins, *DEFAULT_FRONTEND_ORIGINS]))
+    origin_regex = r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=origin_regex,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
