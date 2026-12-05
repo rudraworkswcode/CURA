@@ -6,6 +6,7 @@ import {
   Moon,
   Plus,
   Radio,
+  Stethoscope,
   Sun,
   UserCheck,
   X,
@@ -309,6 +310,13 @@ export default function App() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }
 
+  async function handleToggleNurseMode() {
+    if (!patient || authUser?.role !== "caregiver") return;
+    await curaApi.updateCareMode(patient.id, !patient.nurse_assisted_mode, "caregiver");
+    await loadPatients(patient.id);
+    setRefreshKey((k) => k + 1);
+  }
+
   function handleDataMutated(updatedRequest = null) {
     const confirmedPatientId =
       updatedRequest?.status === "confirmed" ? updatedRequest.patient_id : null;
@@ -399,24 +407,24 @@ export default function App() {
     activeTab !== "nurse-inbox";
 
   return (
-    <div className="cura-portal min-h-screen bg-surface text-ink overflow-x-hidden">
+    <div className="min-h-screen bg-surface text-ink overflow-x-hidden">
       {/* Role-Tailored Workspace Header */}
-      <header className="bg-card/95 backdrop-blur-md border-b-2 border-[#BE5103]/35 sticky top-0 z-10 shadow-sm">
+      <header className="bg-card/85 backdrop-blur-md border-b border-border sticky top-0 z-10">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <CuraWordmark className="h-8 w-auto text-ink" />
-            <span className="cura-chip-blue px-3 py-1.5 text-xs sm:text-sm">
+            <span className="rounded-full border border-tiffany/60 bg-tiffany-soft px-3 py-1 text-xs font-medium text-ink">
               {ROLE_LABELS[authUser.role]} · {authUser.name}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
             {patient && authUser.role !== "patient" && selectablePatients.length > 1 && (
               <select
                 value={patient.id}
                 onChange={(e) => setSelectedId(e.target.value)}
                 aria-label="Select patient"
-                className="min-h-[44px] rounded-xl border-2 border-[#BE5103]/40 px-3.5 py-2 font-semibold bg-card text-ink focus:border-[#BE5103] focus:outline-none"
+                className="rounded-full border border-border px-3 py-1.5 font-medium bg-surface text-ink"
               >
                 {selectablePatients.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -430,10 +438,25 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAddingPatient(true)}
-                className="cura-btn-secondary"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-surface font-medium text-ink hover:border-tiffany transition-colors"
               >
-                <Plus className="w-4 h-4 text-[#0B6E8F]" />
+                <Plus className="w-3.5 h-3.5 text-primary" />
                 Add Patient
+              </button>
+            )}
+
+            {patient && authUser.role === "caregiver" && (
+              <button
+                type="button"
+                onClick={handleToggleNurseMode}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-medium transition-colors ${
+                  patient.nurse_assisted_mode
+                    ? "bg-tiffany-soft border-tiffany text-ink"
+                    : "bg-surface border-border text-muted hover:text-ink"
+                }`}
+              >
+                <Stethoscope className="w-3.5 h-3.5 text-primary" />
+                {patient.nurse_assisted_mode ? "Nurse-Assisted: ON" : "Caregiver-Led"}
               </button>
             )}
 
@@ -441,18 +464,22 @@ export default function App() {
               href={liveBot.bot_link}
               target="_blank"
               rel="noreferrer"
-              title={`Open @${liveBot.bot_username} on Telegram`}
-              className="cura-btn-secondary"
+              title={`Open @${liveBot.bot_username} on Telegram (${liveBot.connected_subscribers} chat connected)`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-medium transition-colors ${
+                liveBot.telegram_mode === "live"
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                  : "border-tiffany/60 bg-tiffany-soft text-ink hover:bg-tiffany/30"
+              }`}
             >
               <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  liveBot.telegram_mode === "live" ? "bg-emerald-500 animate-pulse" : "bg-[#0B6E8F]"
+                className={`w-2 h-2 rounded-full ${
+                  liveBot.telegram_mode === "live" ? "bg-emerald-500 animate-pulse" : "bg-primary"
                 }`}
               />
-              <Radio className="w-4 h-4 text-[#0B6E8F]" />
+              <Radio className="w-3 h-3" />
               <span>@{liveBot.bot_username}</span>
               {liveBot.connected_subscribers > 0 && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#0B6E8F] text-white">
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-600 text-white">
                   {liveBot.connected_subscribers}
                 </span>
               )}
@@ -462,9 +489,9 @@ export default function App() {
               type="button"
               onClick={handleToggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="w-11 h-11 rounded-xl border-2 border-[#BE5103]/40 bg-card flex items-center justify-center text-[#074A63] hover:bg-[#E4F3F8] hover:border-[#BE5103] transition-colors"
+              className="w-8 h-8 rounded-full border border-border bg-surface flex items-center justify-center text-muted hover:text-ink hover:border-tiffany transition-colors"
             >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
 
             {authUser.role !== "patient" && (
@@ -472,18 +499,18 @@ export default function App() {
                 href={curaApi.docsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-[#BE5103]/35 bg-card text-sm font-semibold text-[#074A63] hover:bg-[#E4F3F8] hover:border-[#BE5103] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1 text-primary hover:underline font-medium px-1.5"
               >
-                /docs <ExternalLink className="w-3.5 h-3.5" />
+                /docs <ExternalLink className="w-3 h-3" />
               </a>
             )}
 
             <button
               type="button"
               onClick={handleSignOut}
-              className="cura-btn-danger"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-muted hover:text-burnt hover:border-burnt/40 transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
               Sign out
             </button>
           </div>
@@ -492,9 +519,9 @@ export default function App() {
 
       {/* Global Dosage Lock Alert */}
       {patient?.dosage_locked && (
-        <div className="bg-[#B91C1C] text-white shadow-md">
-          <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 py-3.5 flex items-center gap-2.5 text-sm font-semibold">
-            <Lock className="w-5 h-5 shrink-0" />
+        <div className="bg-burnt text-white">
+          <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 py-3 flex items-center gap-2.5 text-sm font-medium">
+            <Lock className="w-4 h-4 shrink-0" />
             <span>
               DOSAGE LOCKED for {patient.full_name}: {patient.dosage_lock_reason}. Awaiting unlock from{" "}
               {patient.doctor_name}.
@@ -505,7 +532,7 @@ export default function App() {
 
       <main className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 py-8 space-y-7">
         {apiError && (
-          <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-sm font-medium text-red-800">
+          <div className="rounded-2xl border border-burnt/40 bg-burnt-soft p-4 text-sm text-burnt">
             {apiError}
           </div>
         )}
@@ -513,21 +540,21 @@ export default function App() {
         {liveToast && (
           <div
             role="status"
-            className={`rounded-2xl border-2 px-4 py-3.5 text-sm flex items-center justify-between gap-3 ${
+            className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm flex items-center justify-between gap-3 ${
               liveToast.severity === "critical"
                 ? "border-red-300 bg-red-50 text-red-900"
-                : "border-[#BE5103]/40 bg-[#E4F3F8] text-ink"
+                : "border-emerald-300 bg-emerald-50 text-emerald-900"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 animate-pulse ${
-                  liveToast.severity === "critical" ? "bg-red-600" : "bg-[#0B6E8F]"
+                className={`w-2 h-2 rounded-full shrink-0 animate-pulse ${
+                  liveToast.severity === "critical" ? "bg-red-600" : "bg-emerald-600"
                 }`}
               />
               <div className="min-w-0">
                 <span className="font-semibold">
-                  {liveToast.source === "telegram_bot" ? `@${liveBot.bot_username}: ` : ""}
+                  {liveToast.source === "telegram_bot" ? `Live from @${liveBot.bot_username}: ` : "Live Sync: "}
                   {liveToast.title}
                 </span>
                 {liveToast.summary && <span className="opacity-85"> — {liveToast.summary}</span>}
@@ -537,37 +564,40 @@ export default function App() {
               type="button"
               onClick={() => setLiveToast(null)}
               aria-label="Dismiss live notification"
-              className="w-9 h-9 rounded-lg border border-current/25 flex items-center justify-center hover:bg-black/5 shrink-0"
+              className="p-1 rounded hover:bg-black/5 shrink-0"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
         {nurseBlocked && (
-          <div className="rounded-2xl border-2 border-[#BE5103]/45 bg-[#E4F3F8] px-4 py-3.5 text-sm text-ink font-medium">
-            <strong className="text-[#0B6E8F]">Assignment not active</strong> for {patient.full_name}. Confirm a request in{" "}
-            <strong>Care Requests</strong> first.
+          <div className="rounded-2xl border border-burnt/30 bg-burnt-soft px-4 py-3 text-xs sm:text-sm text-ink">
+            <strong className="text-burnt">Caregiver-Led Mode active:</strong>{" "}
+            {patient.caregiver_name} has not enabled Visiting Nurse mode for {patient.full_name} yet. Confirm a
+            pending care request in <strong>Care Requests</strong> to unlock rounds and shift handoffs.
           </div>
         )}
 
         {authUser.role === "nurse" && !patient && !apiError && (
           <>
-            <div className="rounded-2xl border-2 border-[#BE5103]/40 bg-[#E4F3F8] px-5 py-4 text-sm text-ink font-medium">
-              <strong className="text-[#0B6E8F]">No confirmed patient assignment yet.</strong> Confirm a request below to
-              open vitals, excipients, and handoffs.
+            <div className="rounded-2xl border border-tiffany/50 bg-tiffany-soft/60 px-4 py-3 text-xs sm:text-sm text-ink">
+              <strong className="text-primary">No confirmed patient assignment yet:</strong>{" "}
+              Confirm an incoming care request below to unlock that patient&apos;s{" "}
+              <strong>Clinical Vitals &amp; Drift</strong>, <strong>Excipient Audit</strong>, and{" "}
+              <strong>Shift Handoff</strong> details.
             </div>
-            <nav className="flex flex-wrap gap-2.5 pb-1">
+            <nav className="flex flex-wrap gap-1.5 pb-1">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className="cura-btn-primary"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-primary text-white"
                 >
                   <span>{tab.label}</span>
                   {tab.badge && (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#BE5103] text-white">
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-white text-primary">
                       {tab.badge}
                     </span>
                   )}
@@ -586,59 +616,58 @@ export default function App() {
 
         {patient && (
           <>
-            {/* Compact Role-Aware Patient Strip (Blue accents + Orange outline) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm bg-card border-2 border-[#BE5103]/30 rounded-2xl px-5 py-3.5 shadow-sm">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-                <span className="inline-flex items-center gap-2 text-ink font-bold text-base">
-                  <UserCheck className="w-4 h-4 text-[#0B6E8F]" />
+            {/* Role-Aware Context Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted bg-card border border-border rounded-2xl px-5 py-3.5 shadow-sm">
+              <div className="flex flex-wrap items-center gap-5">
+                <span className="inline-flex items-center gap-2 text-ink font-semibold text-base">
+                  <UserCheck className="w-4 h-4 text-primary" />
                   {authUser.role === "patient"
-                    ? patient.full_name
+                    ? `Welcome, ${patient.full_name}`
                     : `${patient.full_name} (${patient.age}, ${patient.city})`}
                 </span>
-                <span className="text-muted">
-                  Doctor: <strong className="text-ink">{patient.doctor_name}</strong>
-                </span>
+                <span>Doctor: <strong className="text-ink font-medium">{patient.doctor_name}</strong></span>
                 {authUser.role !== "caregiver" && (
-                  <span className="text-muted">
-                    Caregiver: <strong className="text-ink">{patient.caregiver_name}</strong>
-                  </span>
+                  <span>Caregiver: <strong className="text-ink font-medium">{patient.caregiver_name}</strong></span>
                 )}
-              </div>
-              {authUser.role === "patient" && (
-                <span className="cura-chip-blue px-3 py-1 text-xs">
-                  Read-Only Safety Summary
+                <span>
+                  Care Plan: <strong className="text-ink font-medium">{patient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}</strong>
                 </span>
-              )}
+              </div>
+              <span className="font-medium text-primary">
+                {authUser.role === "patient"
+                  ? "Patient View · Read-Only Safety Summary"
+                  : authUser.role === "nurse"
+                  ? "Visiting Nurse Co-Pilot Portal"
+                  : "Family Caregiver Coordination Hub"}
+                {authUser.city ? ` · ${authUser.city}` : ""}
+              </span>
             </div>
 
-            {/* Large High-Contrast Blue Active Tabs with Orange Outlines */}
-            <nav className="flex flex-wrap gap-2.5 pb-1" aria-label="Portal sections">
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl text-sm sm:text-[15px] font-semibold border-2 transition-all active:scale-[0.98] ${
-                      isActive
-                        ? "bg-[#0B6E8F] border-[#0B6E8F] text-white shadow-md shadow-[#0B6E8F]/25"
-                        : "bg-card border-[#BE5103]/35 text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8]"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    {tab.badge && (
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                          isActive ? "bg-white text-[#0B6E8F]" : "bg-[#BE5103] text-white"
-                        }`}
-                      >
-                        {tab.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            {/* Role-Specific Pill Navigation */}
+            <nav className="flex flex-wrap gap-2 pb-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium transition-colors ${
+                    activeTab === tab.id
+                      ? "bg-primary text-white shadow-sm"
+                      : "bg-card border border-border text-muted hover:text-ink hover:border-tiffany"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.badge && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                        activeTab === tab.id ? "bg-white text-primary" : "bg-burnt text-white"
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
             </nav>
 
             {/* PATIENT-ONLY PANELS */}

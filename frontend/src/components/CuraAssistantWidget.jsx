@@ -156,24 +156,24 @@ function FormattedAssistantMessage({ content }) {
 
 const SUGGESTIONS_BY_ROLE = {
   visitor: [
-    "What does CURA check?",
-    "How do roles differ?",
-    "Why check excipients?",
+    "What is CURA and how does it protect elders?",
+    "How do Patient, Caregiver & Nurse roles differ?",
+    "Why are inactive excipients checked?",
   ],
   patient: [
-    "Explain my medicines",
-    "What is a Dosage Lock?",
-    "Check my vitals ranges",
+    "Explain my active medications and hidden excipients",
+    "What happens if my vitals trigger a Dosage Lock?",
+    "How do I read my daily vitals ranges?",
   ],
   caregiver: [
-    "Summarize excipient risks",
-    "When to use Nurse Mode?",
-    "How does 10-day drift work?",
+    "Summarize the active patient's excipient risks",
+    "When should I switch to Nurse-Assisted Mode?",
+    "How does 10-day IsolationForest drift detection work?",
   ],
   nurse: [
-    "Summarize vitals & allergies",
-    "What triggers Dosage Lock?",
-    "Shift handoff checklist",
+    "Summarize the confirmed patient's vitals & allergies",
+    "What triggers a deterministic Dosage Lock?",
+    "What should go into a Shift Handoff note?",
   ],
 };
 
@@ -188,8 +188,6 @@ export default function CuraAssistantWidget({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef(null);
-
-  const inPortal = userRole !== "visitor";
 
   useEffect(() => {
     if (open) {
@@ -230,7 +228,7 @@ export default function CuraAssistantWidget({
         },
       ]);
     } catch (err) {
-      setError(err.message || "Assistant unreachable.");
+      setError(err.message || "Unable to reach CURA AI Assistant.");
     } finally {
       setBusy(false);
     }
@@ -247,33 +245,34 @@ export default function CuraAssistantWidget({
       ? "Home Guide"
       : patient
       ? `${userRole} · ${patient.full_name}`
-      : userRole;
+      : `${userRole} · Setup`;
 
   return (
-    <div className={`fixed bottom-5 right-5 z-40 ${inPortal ? "cura-portal" : ""}`}>
+    <div className="fixed bottom-5 right-5 z-40">
       {open && (
         <div
           role="dialog"
           aria-label="CURA AI Assistant"
-          className="mb-3 w-[min(92vw,420px)] h-[min(78dvh,560px)] rounded-3xl border-2 border-[#BE5103]/30 bg-card shadow-xl flex flex-col overflow-hidden animate-cura-in"
+          className="mb-3 w-[min(92vw,420px)] h-[min(78dvh,560px)] rounded-3xl border border-border bg-card shadow-calm flex flex-col overflow-hidden animate-cura-in"
         >
           {/* Header */}
-          <div className="px-4 py-3.5 border-b border-border bg-surface flex items-center justify-between gap-2">
+          <div className="px-4 py-3 border-b border-border bg-surface/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 ${
-                  inPortal ? "bg-[#0B6E8F]" : "bg-tiffany-deep"
-                }`}
-              >
+              <div className="w-8 h-8 rounded-full bg-tiffany-deep text-white flex items-center justify-center shrink-0">
                 <CuraLeafMark className="w-4 h-4" stroke="currentColor" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-ink">CURA AI</div>
-                <div className="text-xs text-muted truncate capitalize">{contextLabel}</div>
+                <div className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                  <span>CURA Assistant</span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-tiffany-soft text-primary">
+                    Gemini
+                  </span>
+                </div>
+                <div className="text-[11px] text-muted truncate capitalize">{contextLabel}</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               {messages.length > 0 && (
                 <button
                   type="button"
@@ -281,20 +280,20 @@ export default function CuraAssistantWidget({
                     setMessages([]);
                     setError("");
                   }}
-                  title="Clear"
+                  title="Clear conversation"
                   aria-label="Clear conversation"
-                  className="w-10 h-10 rounded-xl border-2 border-[#BE5103]/35 bg-card flex items-center justify-center text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8] transition-colors"
+                  className="w-7 h-7 rounded-full border border-border bg-card flex items-center justify-center text-muted hover:text-ink transition-colors"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-3.5 h-3.5" />
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close CURA Assistant"
-                className="w-10 h-10 rounded-xl border-2 border-[#BE5103]/35 bg-card flex items-center justify-center text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8] transition-colors"
+                className="w-7 h-7 rounded-full border border-border bg-card flex items-center justify-center text-muted hover:text-ink transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -302,17 +301,27 @@ export default function CuraAssistantWidget({
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {messages.length === 0 ? (
-              <div className="space-y-2.5">
-                {suggestions.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => sendMessage(q)}
-                    className="w-full min-h-[44px] text-left rounded-xl border-2 border-[#BE5103]/30 bg-surface hover:border-[#BE5103] hover:bg-[#E4F3F8] px-4 py-2.5 text-sm font-semibold text-ink transition-colors"
-                  >
-                    {q}
-                  </button>
-                ))}
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-border bg-surface/70 p-3.5 text-xs text-muted leading-relaxed">
+                  Ask anything about CURA, excipient safety, vitals lock rules, shift handoffs, or
+                  {patient ? ` ${patient.full_name}'s active plan.` : " getting started."}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-muted px-1">
+                    Suggested questions
+                  </div>
+                  {suggestions.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => sendMessage(q)}
+                      className="w-full text-left rounded-xl border border-border bg-surface/50 hover:border-tiffany hover:bg-tiffany-soft/40 px-3 py-2 text-xs text-ink transition-colors"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               messages.map((m) => (
@@ -323,9 +332,7 @@ export default function CuraAssistantWidget({
                   <div
                     className={`max-w-[88%] rounded-2xl px-3.5 py-3 text-xs leading-relaxed ${
                       m.role === "user"
-                        ? inPortal
-                          ? "bg-[#0B6E8F] text-white rounded-br-sm whitespace-pre-wrap"
-                          : "bg-primary text-white rounded-br-sm whitespace-pre-wrap"
+                        ? "bg-primary text-white rounded-br-sm whitespace-pre-wrap"
                         : "bg-surface border border-border text-ink rounded-bl-sm"
                     }`}
                   >
@@ -347,16 +354,16 @@ export default function CuraAssistantWidget({
 
             {busy && (
               <div className="flex justify-start">
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 py-2.5 text-xs font-medium text-muted">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#0B6E8F]" />
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 py-2 text-xs text-muted">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                   Thinking...
                 </div>
               </div>
             )}
 
             {error && (
-              <div className="rounded-xl border-2 border-red-300 bg-red-50 px-3 py-2.5 text-xs font-semibold text-danger flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-burnt/35 bg-burnt-soft px-3 py-2 text-xs text-burnt flex items-start gap-2">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -364,46 +371,45 @@ export default function CuraAssistantWidget({
             <div ref={endRef} />
           </div>
 
-          {/* Input */}
-          <form onSubmit={handleSubmit} className="p-3 border-t border-border bg-surface">
+          {/* Input & Safety Guardrail */}
+          <form onSubmit={handleSubmit} className="p-3 border-t border-border bg-surface/60 space-y-2">
             <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask CURA AI..."
+                placeholder="Ask CURA Assistant..."
                 disabled={busy}
-                className="flex-1 min-h-[44px] rounded-xl border-2 border-[#BE5103]/30 bg-card px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-[#BE5103] disabled:opacity-60"
+                className="flex-1 rounded-full border border-border bg-card px-3.5 py-2 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
                 aria-label="Send message"
-                className="w-11 h-11 rounded-xl bg-[#0B6E8F] hover:bg-[#085570] text-white flex items-center justify-center shrink-0 disabled:opacity-45 transition-colors cursor-pointer border-2 border-[#BE5103]/45"
+                className="w-8 h-8 rounded-full bg-burnt text-white flex items-center justify-center shrink-0 hover:opacity-95 disabled:opacity-45 transition-opacity"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-3.5 h-3.5" />
               </button>
+            </div>
+            <div className="text-[10px] text-muted text-center">
+              Guidance only · Never calculates dosages or swaps prescriptions
             </div>
           </form>
         </div>
       )}
 
-      {/* Large Blue Floating Toggle Button with Orange Outline */}
+      {/* Floating Toggle Button */}
       <div className="flex justify-end">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={open ? "Close CURA AI Assistant" : "Open CURA AI Assistant"}
-          className={`inline-flex items-center gap-2.5 min-h-[48px] rounded-full text-white px-5 py-3 text-sm font-bold shadow-lg hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer ${
-            inPortal
-              ? "bg-[#0B6E8F] hover:bg-[#085570] border-2 border-[#BE5103] shadow-[#0B6E8F]/30"
-              : "bg-tiffany-deep shadow-tiffany"
-          }`}
+          className="inline-flex items-center gap-2 rounded-full bg-tiffany-deep text-white px-4 py-2.5 text-xs font-semibold shadow-tiffany hover:opacity-95 transition-all"
         >
           <MessageSquare className="w-4 h-4" />
-          <span>{open ? "Close AI" : "Ask CURA AI"}</span>
-          <span className="w-2 h-2 rounded-full bg-[#FFD2B3]" />
+          <span>{open ? "Close Assistant" : "Ask CURA AI"}</span>
+          <span className="w-2 h-2 rounded-full bg-[#CC5500]" />
         </button>
       </div>
     </div>

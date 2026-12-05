@@ -47,7 +47,6 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
         pending_tasks: pendingTasks,
       });
       setNotes("");
-      setTasksRaw("");
       await load();
       onDataMutated();
     } catch (err) {
@@ -59,42 +58,37 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
 
   if (view === "timeline") {
     return (
-      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-2.5">
-          <Clock className="w-5 h-5 text-[#0B6E8F]" />
-          <h2 className="text-xl font-bold">Multi-Day Care Timeline</h2>
+      <section className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <Clock className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Multi-Day Care Timeline</h2>
         </div>
-        {error && <div className="text-sm font-semibold text-danger">{error}</div>}
+        {error && <div className="text-sm text-danger">{error}</div>}
         <div className="space-y-3">
           {events.length === 0 ? (
-            <p className="text-sm text-muted py-5 text-center border-2 border-dashed border-[#BE5103]/30 rounded-xl">
-              No events yet.
-            </p>
+            <p className="text-sm text-muted">No care timeline events recorded yet.</p>
           ) : (
             events.map((ev) => (
-              <div
-                key={ev.id}
-                className="rounded-xl border-2 border-[#BE5103]/25 p-4 bg-surface flex flex-col sm:flex-row sm:justify-between gap-3"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
+              <div key={ev.id} className="rounded-lg border border-border p-3.5 bg-surface/50 flex justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
                     <span
-                      className={`text-xs uppercase font-bold px-2.5 py-0.5 rounded-lg ${
+                      className={`text-[11px] uppercase font-semibold px-2 py-0.5 rounded ${
                         ev.severity === "critical"
-                          ? "bg-red-100 text-red-900"
+                          ? "bg-red-100 text-red-800"
                           : ev.severity === "warning"
                           ? "bg-amber-100 text-amber-900"
-                          : "bg-[#E4F3F8] text-[#074A63] border border-[#BE5103]/25"
+                          : "bg-slate-200 text-slate-800"
                       }`}
                     >
                       {ev.event_type.replaceAll("_", " ")}
                     </span>
-                    <span className="font-bold text-sm text-ink">{ev.title}</span>
+                    <span className="font-semibold text-sm">{ev.title}</span>
                   </div>
-                  <p className="text-sm text-muted">{ev.summary}</p>
+                  <p className="text-xs text-muted">{ev.summary}</p>
                 </div>
-                <div className="sm:text-right text-xs text-muted whitespace-nowrap">
-                  <div className="capitalize font-semibold text-ink">{ev.actor_role}</div>
+                <div className="text-right text-[11px] text-muted whitespace-nowrap">
+                  <div className="capitalize font-medium">{ev.actor_role}</div>
                   <div>{new Date(ev.created_at).toLocaleString()}</div>
                 </div>
               </div>
@@ -107,114 +101,104 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-2.5">
-          <ClipboardList className="w-5 h-5 text-[#0B6E8F]" />
-          <h2 className="text-xl font-bold">Incoming Nurse Shift Handoff Summary</h2>
+      <section className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Incoming Nurse Shift Handoff Summary</h2>
         </div>
-        {error && (
-          <div className="rounded-xl bg-red-50 border-2 border-red-300 p-3.5 text-sm font-semibold text-danger">
-            {error}
-          </div>
-        )}
+        {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger">{error}</div>}
         {handoff?.auto_summary && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <div className="rounded-xl border border-border bg-surface p-3.5">
-              <div className="text-xs text-muted font-medium">Dosage</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <div className="text-muted">Dosage Status</div>
               <div className={`font-bold mt-1 ${handoff.auto_summary.dosage_locked ? "text-danger" : "text-safe"}`}>
-                {handoff.auto_summary.dosage_locked ? "LOCKED" : "Unlocked"}
+                {handoff.auto_summary.dosage_locked ? "LOCKED" : "Active / Unlocked"}
               </div>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-3.5">
-              <div className="text-xs text-muted font-medium">Latest Vitals</div>
-              <div className="font-bold mt-1 text-xs">
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <div className="text-muted">Latest Vitals</div>
+              <div className="font-bold mt-1">
                 {handoff.auto_summary.latest_vitals
-                  ? `${handoff.auto_summary.latest_vitals.systolic_bp}/${handoff.auto_summary.latest_vitals.diastolic_bp} · ${handoff.auto_summary.latest_vitals.fasting_glucose_mg_dl}`
-                  : "None"}
+                  ? `BP ${handoff.auto_summary.latest_vitals.systolic_bp}/${handoff.auto_summary.latest_vitals.diastolic_bp} · Glu ${handoff.auto_summary.latest_vitals.fasting_glucose_mg_dl}`
+                  : "No readings"}
               </div>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-3.5">
-              <div className="text-xs text-muted font-medium">Open Flags</div>
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <div className="text-muted">Unresolved Excipient Alerts</div>
               <div className="font-bold mt-1">{handoff.auto_summary.unresolved_excipient_alerts_count}</div>
             </div>
           </div>
         )}
 
-        <div className="space-y-3 pt-1">
-          <h3 className="text-xs font-bold uppercase text-muted">Recent Shift Notes</h3>
-          {(handoff?.recent_handoffs || []).length === 0 ? (
-            <p className="text-sm text-muted">No handoff notes yet.</p>
-          ) : (
-            (handoff?.recent_handoffs || []).map((h) => (
-              <div key={h.id} className="rounded-xl border-2 border-[#BE5103]/20 bg-surface p-4 text-sm space-y-2">
-                <div className="flex flex-wrap justify-between gap-2 text-xs">
-                  <span className="font-bold text-ink">
-                    {h.outgoing_nurse_name} · {h.shift_label}
-                  </span>
-                  <span className="text-muted">{new Date(h.created_at).toLocaleString()}</span>
-                </div>
-                <p className="text-sm text-ink">{h.handoff_notes}</p>
-                {h.pending_tasks?.length > 0 && (
-                  <ul className="list-disc list-inside text-xs text-muted space-y-0.5">
-                    {h.pending_tasks.map((t, idx) => (
-                      <li key={idx}>{t}</li>
-                    ))}
-                  </ul>
-                )}
+        <div className="space-y-3 pt-2">
+          <h3 className="text-xs font-semibold uppercase text-muted">Recent Shift Notes</h3>
+          {(handoff?.recent_handoffs || []).map((h) => (
+            <div key={h.id} className="rounded-lg border border-border p-3.5 text-sm space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="font-semibold">{h.outgoing_nurse_name} · {h.shift_label}</span>
+                <span className="text-muted">{new Date(h.created_at).toLocaleString()}</span>
               </div>
-            ))
-          )}
+              <p className="text-xs text-ink">{h.handoff_notes}</p>
+              {h.pending_tasks?.length > 0 && (
+                <ul className="list-disc list-inside text-xs text-muted">
+                  {h.pending_tasks.map((t, idx) => (
+                    <li key={idx}>{t}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
         </div>
       </section>
 
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm">
-        <h3 className="font-bold text-lg mb-4">Log Shift Handoff</h3>
-        <form onSubmit={handleHandoffSubmit} className="space-y-4">
+      <section className="bg-card border border-border rounded-xl p-5 shadow-sm">
+        <h3 className="font-semibold text-base mb-4">Log Outgoing Shift Handoff</h3>
+        <form onSubmit={handleHandoffSubmit} className="space-y-3">
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5">Nurse Name</label>
+            <label className="block text-xs font-medium text-muted mb-1">Outgoing Nurse Name</label>
             <input
               value={nurseName}
               onChange={(e) => setNurseName(e.target.value)}
               placeholder="Enter outgoing nurse name"
-              className="cura-input"
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5">Shift</label>
+            <label className="block text-xs font-medium text-muted mb-1">Shift Label</label>
             <input
               value={shiftLabel}
               onChange={(e) => setShiftLabel(e.target.value)}
               placeholder="e.g. Morning Shift (08:00-16:00)"
-              className="cura-input"
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5">Notes</label>
+            <label className="block text-xs font-medium text-muted mb-1">Handoff Notes</label>
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Summarize doses administered, symptoms, and observations..."
-              className="cura-input min-h-[88px]"
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5">Pending Tasks (one per line)</label>
+            <label className="block text-xs font-medium text-muted mb-1">Pending Tasks (one per line)</label>
             <textarea
               rows={2}
               value={tasksRaw}
               onChange={(e) => setTasksRaw(e.target.value)}
               placeholder="Enter pending tasks (one per line)"
-              className="cura-input min-h-[72px]"
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={busy}
-            className="cura-btn-primary w-full min-h-[50px] text-base"
+            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
           >
             {busy ? "Saving..." : "Submit Shift Handoff"}
           </button>
