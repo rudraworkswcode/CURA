@@ -1,0 +1,7 @@
+.git
+.github
+backend
+docs
+frontend/node_modules
+frontend/dist
+requirements.txt
