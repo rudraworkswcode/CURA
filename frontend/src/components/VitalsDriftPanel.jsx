@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import { Activity, Lock, ShieldCheck, TrendingUp, Unlock } from "lucide-react";
 import { curaApi } from "../api/client";
 
-export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) {
+export default function VitalsDriftPanel({ patient, actorRole, userRole, actorName, onDataMutated }) {
+  const effectiveUserRole = userRole || actorRole;
+  const [logRole, setLogRole] = useState(actorRole === "nurse" ? "nurse" : "caregiver");
   const [data, setData] = useState(null);
   const [form, setForm] = useState({
     systolic_bp: 132,
@@ -28,6 +30,16 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
   }
 
   useEffect(() => {
+    setLogRole(actorRole === "nurse" ? "nurse" : "caregiver");
+  }, [actorRole]);
+
+  useEffect(() => {
+    if (!patient.nurse_assisted_mode && effectiveUserRole !== "nurse" && logRole === "nurse") {
+      setLogRole("caregiver");
+    }
+  }, [patient.id, patient.nurse_assisted_mode, effectiveUserRole, logRole]);
+
+  useEffect(() => {
     setLastResult(null);
     setDriftResult(null);
     setError("");
@@ -39,9 +51,15 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
     setBusy(true);
     setError("");
     try {
+      const resolvedName =
+        logRole === "nurse"
+          ? effectiveUserRole === "nurse" && actorName
+            ? actorName
+            : "Nurse Kavita Rao"
+          : patient.caregiver_name;
       const res = await curaApi.logVitals(patient.id, {
-        logged_by_role: actorRole,
-        logged_by_name: actorRole === "nurse" ? "Nurse Kavita Rao" : patient.caregiver_name,
+        logged_by_role: logRole,
+        logged_by_name: resolvedName,
         systolic_bp: Number(form.systolic_bp),
         diastolic_bp: Number(form.diastolic_bp),
         fasting_glucose_mg_dl: Number(form.fasting_glucose_mg_dl),
@@ -174,8 +192,8 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() =>
@@ -188,18 +206,60 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
                       notes: "Demo danger breach + low stock",
                     })
                   }
-                  className="px-2.5 py-1 rounded border border-red-200 bg-red-50 text-danger hover:bg-red-100"
+                  className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-danger hover:bg-red-100"
                 >
                   Prefill Danger Breach + Low Stock
                 </button>
               </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
-              >
-                {busy ? "Evaluating..." : `Log Vitals as ${actorRole}`}
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {effectiveUserRole !== "patient" && (
+                  <div
+                    className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs"
+                    role="group"
+                    aria-label="Log vitals actor role"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setLogRole("caregiver")}
+                      className={`px-2.5 py-1.5 rounded-md font-medium transition-colors ${
+                        logRole === "caregiver"
+                          ? "bg-card text-ink shadow-sm"
+                          : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      Caregiver
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!patient.nurse_assisted_mode}
+                      title={
+                        patient.nurse_assisted_mode
+                          ? "Log vitals as Visiting Nurse"
+                          : "Enable Nurse-Assisted Mode to log vitals as Nurse"
+                      }
+                      onClick={() => setLogRole("nurse")}
+                      className={`px-2.5 py-1.5 rounded-md font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                        logRole === "nurse"
+                          ? "bg-card text-ink shadow-sm"
+                          : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      Visiting Nurse
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+                >
+                  {busy
+                    ? "Evaluating..."
+                    : `Log Vitals as ${logRole === "nurse" ? "Nurse" : "Caregiver"}`}
+                </button>
+              </div>
             </div>
           </form>
 

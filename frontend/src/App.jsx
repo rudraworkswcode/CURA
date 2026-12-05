@@ -13,6 +13,7 @@ import AuthModal from "./components/AuthModal";
 import { CuraWordmark } from "./components/CuraLogoMark";
 import ExcipientPanel from "./components/ExcipientPanel";
 import LandingPage from "./components/LandingPage";
+import NurseMarketplacePanel from "./components/NurseMarketplacePanel";
 import RefillPanel from "./components/RefillPanel";
 import TelegramPreviewPanel from "./components/TelegramPreviewPanel";
 import TimelineHandoffPanel from "./components/TimelineHandoffPanel";
@@ -164,6 +165,7 @@ export default function App() {
           { id: "vitals", label: "Vitals & Drift" },
           { id: "timeline", label: "Care Timeline" },
           ...(patient?.nurse_assisted_mode ? [{ id: "handoff", label: "Shift Handoff" }] : []),
+          { id: "marketplace", label: "Nurse Marketplace" },
           { id: "refills", label: "Jan Aushadhi Refills" },
           { id: "telegram", label: "Telegram Preview" },
         ];
@@ -318,6 +320,8 @@ export default function App() {
               <VitalsDriftPanel
                 patient={patient}
                 actorRole={apiActorRole}
+                userRole={authUser.role}
+                actorName={authUser.name}
                 onDataMutated={handleDataMutated}
               />
             )}
@@ -333,6 +337,14 @@ export default function App() {
                 patient={patient}
                 view="handoff"
                 onDataMutated={handleDataMutated}
+              />
+            )}
+            {activeTab === "marketplace" && authUser.role === "caregiver" && (
+              <NurseMarketplacePanel
+                patient={patient}
+                caregiverName={authUser.name}
+                onDataMutated={handleDataMutated}
+                onOpenHandoff={() => setActiveTab("handoff")}
               />
             )}
             {activeTab === "refills" && (

@@ -23,7 +23,7 @@ export function CuraWordmark({ className = "h-6 w-auto", leafColor = "#CC5500" }
   return (
     <svg
       className={className}
-      viewBox="102 136 558 180"
+      viewBox="72 136 592 184"
       aria-label="cura"
       fill="none"
       stroke="currentColor"

@@ -35,6 +35,11 @@ export const curaApi = {
 
   getExcipientProfile: (id) => request(`/patients/${id}/excipients/profile`),
 
+  removePrescription: (patientId, prescriptionId) =>
+    request(`/patients/${patientId}/excipients/prescriptions/${encodeURIComponent(prescriptionId)}`, {
+      method: "DELETE",
+    }),
+
   analyzeExcipientManual: (id, payload) =>
     request(`/patients/${id}/excipients/analyze`, {
       method: "POST",
@@ -106,4 +111,27 @@ export const curaApi = {
 
   clearTelegramPreview: () =>
     request("/telegram/preview", { method: "DELETE" }),
+
+  listNursingHomes: ({ city = "", specialty = "", q = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (city) params.set("city", city);
+    if (specialty) params.set("specialty", specialty);
+    if (q) params.set("q", q);
+    const qs = params.toString();
+    return request(`/marketplace/nursing-homes${qs ? `?${qs}` : ""}`);
+  },
+
+  listNurseBookings: (patientId) => request(`/patients/${patientId}/nurse-bookings`),
+
+  createNurseBooking: (patientId, payload) =>
+    request(`/patients/${patientId}/nurse-bookings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  cancelNurseBooking: (patientId, bookingId) =>
+    request(`/patients/${patientId}/nurse-bookings/${encodeURIComponent(bookingId)}/cancel`, {
+      method: "PATCH",
+    }),
 };

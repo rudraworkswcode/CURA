@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import get_store
-from app.routers import excipients, patients, refills, telegram, timeline, vitals
+from app.routers import excipients, marketplace, patients, refills, telegram, timeline, vitals
 from app.schemas import HealthResponse
 
 logger = logging.getLogger(__name__)
@@ -113,5 +113,6 @@ for router in (
     timeline.router,
     refills.router,
     telegram.router,
+    marketplace.router,
 ):
     app.include_router(router, prefix="/api/v1")
