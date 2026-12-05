@@ -48,7 +48,7 @@ export default function TelegramPreviewPanel({ refreshKey }) {
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="rounded-lg border border-border px-2.5 py-1.5 text-xs bg-white"
+            className="rounded-lg border border-border px-2.5 py-1.5 text-xs bg-card text-ink"
           >
             <option value="">All Recipients</option>
             <option value="doctor">Doctor</option>
@@ -96,7 +96,7 @@ export default function TelegramPreviewPanel({ refreshKey }) {
                   <span>{new Date(m.created_at).toLocaleTimeString()}</span>
                 </div>
               </div>
-              <pre className="whitespace-pre-wrap font-sans text-xs bg-white border border-border rounded-lg p-3 leading-relaxed">
+              <pre className="whitespace-pre-wrap font-sans text-xs bg-card border border-border rounded-lg p-3 leading-relaxed text-ink">
                 {m.message_text}
               </pre>
             </div>

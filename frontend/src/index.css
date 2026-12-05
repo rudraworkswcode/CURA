@@ -2,16 +2,193 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Semantic design tokens — replace directly with DESIGN.md palette when added to project root */
 :root {
-  --cura-surface: #f7f8fa;
+  --cura-surface: #eef7f6;
   --cura-card: #ffffff;
-  --cura-ink: #0f172a;
-  --cura-muted: #475569;
-  --cura-border: #e2e8f0;
-  --cura-primary: #0f766e;
-  --cura-primary-soft: #f0fdfa;
+  --cura-ink: #072622;
+  --cura-muted: #42635e;
+  --cura-border: rgba(6, 78, 59, 0.12);
+  --cura-primary: #0a8f8a;
+  --cura-primary-soft: #e0f6f4;
+  --cura-tiffany: #81d8d0;
+  --cura-tiffany-deep: #0abab5;
+  --cura-tiffany-soft: rgba(129, 216, 208, 0.22);
+  --cura-burnt: #be5103;
+  --cura-burnt-soft: rgba(190, 81, 3, 0.1);
   --cura-safe: #15803d;
-  --cura-warn: #b45309;
+  --cura-warn: #be5103;
   --cura-danger: #b91c1c;
+}
+
+:root[data-theme="dark"] {
+  --cura-surface: #0e1b1a;
+  --cura-card: #132523;
+  --cura-ink: #ecf8f6;
+  --cura-muted: #98c7c0;
+  --cura-border: rgba(129, 216, 208, 0.16);
+  --cura-primary: #0abab5;
+  --cura-primary-soft: rgba(129, 216, 208, 0.14);
+  --cura-tiffany: #81d8d0;
+  --cura-tiffany-deep: #0abab5;
+  --cura-tiffany-soft: rgba(129, 216, 208, 0.16);
+  --cura-burnt: #e06b16;
+  --cura-burnt-soft: rgba(224, 107, 22, 0.16);
+  --cura-safe: #4ade80;
+  --cura-warn: #fb923c;
+  --cura-danger: #f87171;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@layer base {
+  input,
+  select,
+  textarea {
+    background-color: var(--cura-card);
+    color: var(--cura-ink);
+    border-color: var(--cura-border);
+  }
+}
+
+/* Signature CURA SVG Splash & Wordmark Motion */
+.cura-splash-icon {
+  width: 196px;
+  height: 196px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, #81d8d0 0%, #0abab5 72%);
+  box-shadow: 0 18px 46px rgba(10, 186, 181, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  transition:
+    width 0.65s cubic-bezier(0.65, 0, 0.25, 1),
+    height 0.65s cubic-bezier(0.65, 0, 0.25, 1),
+    border-radius 0.65s cubic-bezier(0.65, 0, 0.25, 1),
+    box-shadow 0.65s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-splash-icon:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.cura-splash-open .cura-splash-icon {
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.cura-splash-mark {
+  width: 118px;
+  height: auto;
+  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.cura-splash-open .cura-splash-mark {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.cura-splash-word {
+  width: 158px;
+  height: auto;
+  opacity: 0;
+  transition: width 0.6s cubic-bezier(0.65, 0, 0.25, 1), opacity 0.3s ease;
+}
+
+.cura-splash-open .cura-splash-word {
+  width: min(82vw, 620px);
+  opacity: 1;
+}
+
+.cura-word-stroke {
+  stroke-dasharray: 1 1;
+}
+
+.cura-word-dot {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.cura-word-leaf {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+}
+
+.cura-splash-open .cura-word-stroke {
+  animation: cura-draw var(--t) cubic-bezier(0.5, 0, 0.2, 1) var(--d) both;
+}
+
+.cura-splash-open .cura-word-dot {
+  animation: cura-pop 0.3s ease-out var(--d) both;
+}
+
+.cura-splash-open .cura-word-leaf {
+  animation: cura-grow 0.4s ease-out var(--d) both;
+}
+
+@keyframes cura-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cura-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cura-grow {
+  0% {
+    transform: scale(0) rotate(-25deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes cura-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-cura-in {
+  animation: cura-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-splash-icon,
+  .cura-splash-word,
+  .cura-splash-mark,
+  .animate-cura-in {
+    transition: none !important;
+    animation: none !important;
+  }
+  .cura-splash-open .cura-word-stroke,
+  .cura-splash-open .cura-word-dot,
+  .cura-splash-open .cura-word-leaf {
+    animation: none !important;
+  }
 }
