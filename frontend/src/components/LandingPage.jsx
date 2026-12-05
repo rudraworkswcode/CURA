@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
   HeartHandshake,
@@ -19,14 +19,14 @@ const ROLE_CARDS = [
     role: "patient",
     title: "Patient",
     description:
-      "A calm, read-only daily overview of your medicines, assigned care team, recent vitals, and refill delivery status.",
+      "A calm, read-only daily overview of your medicines, assigned care team, and recent vitals.",
     icon: User,
   },
   {
     role: "caregiver",
     title: "Caregiver",
     description:
-      "Hire verified Bengaluru visiting nurses, track confirmation status, audit hidden excipients, and dispatch Jan Aushadhi refills.",
+      "Hire verified Bengaluru visiting nurses, track confirmation status, audit hidden excipients, and monitor home vitals.",
     icon: HeartHandshake,
   },
   {
@@ -42,34 +42,21 @@ export default function LandingPage({
   onOpenAuth,
   theme,
   onToggleTheme,
-  skipInitialIntro = false,
-  onIntroComplete,
 }) {
-  const [introStage, setIntroStage] = useState(() => {
-    if (skipInitialIntro) return "ready";
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return prefersReduced ? "ready" : "intro";
-  }); // "intro" | "opening" | "fading" | "ready"
-
-  const onIntroCompleteRef = useRef(onIntroComplete);
-  onIntroCompleteRef.current = onIntroComplete;
+  const [introStage, setIntroStage] = useState("intro"); // "intro" | "opening" | "fading" | "ready"
 
   useEffect(() => {
     if (introStage === "intro") {
-      const timer = window.setTimeout(() => setIntroStage("opening"), 420);
+      const timer = window.setTimeout(() => setIntroStage("opening"), 650);
       return () => window.clearTimeout(timer);
     }
     if (introStage === "opening") {
-      const timer = window.setTimeout(() => setIntroStage("fading"), 3150);
+      const timer = window.setTimeout(() => setIntroStage("fading"), 3250);
       return () => window.clearTimeout(timer);
     }
     if (introStage === "fading") {
       const timer = window.setTimeout(() => {
         setIntroStage("ready");
-        onIntroCompleteRef.current?.();
       }, 450);
       return () => window.clearTimeout(timer);
     }
@@ -81,23 +68,25 @@ export default function LandingPage({
   const isFading = introStage === "fading";
 
   return (
-    <div className="min-h-screen bg-surface text-ink relative overflow-x-hidden animate-cura-in">
+    <>
       {showSplash && (
         <div
           aria-hidden={isFading}
-          className={`fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ${
+          data-splash-stage={introStage}
+          className={`fixed inset-0 z-[60] bg-surface flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ${
             isOpening ? "cura-splash-open" : ""
           } ${isFading ? "opacity-0 pointer-events-none" : "opacity-100"}`}
         >
-          <div className="cura-splash-icon grid place-items-center">
+          <div className="cura-splash-icon">
             <CuraLeafMark
-              className="cura-splash-mark col-start-1 row-start-1 text-white"
+              className="cura-splash-mark text-white"
               stroke="currentColor"
             />
-            <CuraAnimatedWordmark className="cura-splash-word col-start-1 row-start-1 text-white" />
+            <CuraAnimatedWordmark className="cura-splash-word text-white" />
           </div>
         </div>
       )}
+      <div className="min-h-screen bg-surface text-ink relative overflow-x-hidden animate-cura-in">
       {/* Subtle Tiffany & Burnt Orange ambient light */}
       <div
         aria-hidden="true"
@@ -170,31 +159,50 @@ export default function LandingPage({
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 z-0 ${
-              theme === "dark" ? "opacity-65" : "opacity-55"
+              theme === "dark" ? "opacity-70" : "opacity-90"
             }`}
           >
             <GradientBlinds
               gradientColors={
                 theme === "dark"
-                  ? ["#0ABAB5", "#81D8D0", "#CC5500"]
-                  : ["#81D8D0", "#0ABAB5", "#BE5103"]
+                  ? ["#0E1B1A", "#0A8F8A", "#0ABAB5"]
+                  : ["#EAF9F8", "#81D8D0", "#0ABAB5"]
               }
               lightMode={theme !== "dark"}
               lightColor="#ffffff"
               angle={20}
-              blindCount={16}
-              blindMinWidth={60}
-              spotlightRadius={0.5}
-              shine={0.4}
-              relief={0.5}
+              blindCount={10}
+              blindMinWidth={90}
+              spotlightRadius={0.6}
+              shine={0.45}
+              relief={0.55}
               glow={0.4}
-              sway={0.35}
-              hoverTilt={0.6}
+              sway={0.3}
+              hoverTilt={0.55}
               clickEffect="ripple"
-              noise={0.22}
-              mixBlendMode="lighten"
+              noise={0.1}
+              mixBlendMode="normal"
             />
-            <div className="absolute inset-0 bg-surface/40" />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  theme === "dark"
+                    ? "repeating-linear-gradient(110deg, rgba(10, 186, 181, 0.14) 0px, rgba(10, 186, 181, 0.04) 56px, transparent 56px, transparent 116px)"
+                    : "repeating-linear-gradient(110deg, rgba(10, 186, 181, 0.26) 0px, rgba(129, 216, 208, 0.08) 54px, rgba(255, 255, 255, 0) 55px, rgba(255, 255, 255, 0) 114px)",
+                WebkitMaskImage:
+                  "linear-gradient(105deg, transparent 22%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 1) 78%)",
+                maskImage:
+                  "linear-gradient(105deg, transparent 22%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 1) 78%)",
+              }}
+            />
+            <div
+              className={`absolute inset-0 ${
+                theme === "dark"
+                  ? "bg-gradient-to-r from-surface via-surface/75 to-surface/20"
+                  : "bg-gradient-to-r from-surface via-surface/40 to-transparent"
+              }`}
+            />
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-surface" />
           </div>
 
@@ -205,9 +213,20 @@ export default function LandingPage({
                 Care · Upkeep · Relief Application System
               </div>
 
-              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-semibold tracking-tight leading-[1.06] text-ink">
-                Quiet clarity for
-                <span className="block text-primary mt-1">every elder&apos;s daily care.</span>
+              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-semibold italic tracking-tight leading-[1.08] text-ink">
+                Know every pill,
+                <span className="block text-primary mt-1">
+                  and make care{" "}
+                  <span
+                    className="not-italic font-normal"
+                    style={{
+                      fontFamily: "'Instrument Serif', Georgia, 'Times New Roman', serif",
+                      fontStyle: "italic",
+                    }}
+                  >
+                    effortless.
+                  </span>
+                </span>
               </h1>
 
               <p className="text-sm sm:text-base lg:text-lg text-ink/80 leading-relaxed max-w-xl">
@@ -392,5 +411,6 @@ export default function LandingPage({
         </div>
       </main>
     </div>
+    </>
   );
 }

@@ -223,7 +223,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole = "careg
                     }
                     className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-danger hover:bg-red-100"
                   >
-                    Prefill Danger Breach + Low Stock
+                    Prefill Danger Breach
                   </button>
                 )}
               </div>
@@ -260,14 +260,6 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole = "careg
                 <p className="text-xs font-medium">
                   Instant Telegram danger alerts sent to:{" "}
                   {lastResult.alerts_dispatched.map((a) => a.recipient_role).join(" & ")}.
-                </p>
-              )}
-              {lastResult.auto_refill_dispatch?.triggered && (
-                <p className="text-xs font-medium text-teal-900 bg-teal-50 border border-teal-200 rounded p-2">
-                  Low stock detected: Verified volunteer{" "}
-                  <strong>{lastResult.auto_refill_dispatch.volunteer_name}</strong> (
-                  {lastResult.auto_refill_dispatch.distance_km} km) dispatched to{" "}
-                  {lastResult.auto_refill_dispatch.kendra_name} via Telegram.
                 </p>
               )}
             </div>

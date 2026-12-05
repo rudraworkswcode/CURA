@@ -416,14 +416,20 @@ class CuraStore:
     def __init__(self, use_supabase: bool = False, supabase_url: str = "", supabase_key: str = ""):
         self.use_supabase = use_supabase
         self._client = None
-        self._mem: dict[str, list[dict[str, Any]]] = {}
+        self._mem: dict[str, list[dict[str, Any]]] = _build_seed_tables()
+        self._mem_fallback_tables: set[str] = set()
         if use_supabase:
             from supabase import create_client
 
             self._client = create_client(supabase_url, supabase_key)
-        else:
-            # shortcut: in-memory seeded store when SUPABASE_URL/KEY unset; configure .env for live Supabase PostgreSQL
-            self._mem = _build_seed_tables()
+
+    @staticmethod
+    def _is_missing_table_error(exc: Exception) -> bool:
+        msg = str(exc)
+        return "PGRST205" in msg or "Could not find the table" in msg or "does not exist" in msg
+
+    def _use_supa_for(self, table: str) -> bool:
+        return self.use_supabase and table not in self._mem_fallback_tables
 
     def reset_memory(self) -> None:
         if not self.use_supabase:
@@ -437,17 +443,22 @@ class CuraStore:
         desc: bool = False,
         limit: int | None = None,
     ) -> list[dict[str, Any]]:
-        if self.use_supabase:
-            query = self._client.table(table).select("*")
-            for col, val in (filters or {}).items():
-                query = query.eq(col, val)
-            if order_by:
-                query = query.order(order_by, desc=desc)
-            if limit:
-                query = query.limit(limit)
-            return list(query.execute().data or [])
+        if self._use_supa_for(table):
+            try:
+                query = self._client.table(table).select("*")
+                for col, val in (filters or {}).items():
+                    query = query.eq(col, val)
+                if order_by:
+                    query = query.order(order_by, desc=desc)
+                if limit:
+                    query = query.limit(limit)
+                return list(query.execute().data or [])
+            except Exception as exc:
+                if not self._is_missing_table_error(exc):
+                    raise
+                self._mem_fallback_tables.add(table)
 
-        rows = [deepcopy(r) for r in self._mem[table]]
+        rows = [deepcopy(r) for r in self._mem.get(table, [])]
         for col, val in (filters or {}).items():
             rows = [r for r in rows if r.get(col) == val]
         if order_by:
@@ -474,11 +485,16 @@ class CuraStore:
     def insert(self, table: str, record: dict[str, Any]) -> dict[str, Any]:
         payload = self._prepare_insert_payload(table, record)
 
-        if self.use_supabase:
-            res = self._client.table(table).insert(payload).execute()
-            return dict(res.data[0])
+        if self._use_supa_for(table):
+            try:
+                res = self._client.table(table).insert(payload).execute()
+                return dict(res.data[0])
+            except Exception as exc:
+                if not self._is_missing_table_error(exc):
+                    raise
+                self._mem_fallback_tables.add(table)
 
-        self._mem[table].append(payload)
+        self._mem.setdefault(table, []).append(payload)
         return deepcopy(payload)
 
     def insert_many(self, table: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -486,47 +502,67 @@ class CuraStore:
             return []
         payloads = [self._prepare_insert_payload(table, r) for r in records]
 
-        if self.use_supabase:
-            res = self._client.table(table).insert(payloads).execute()
-            return [dict(row) for row in (res.data or [])]
+        if self._use_supa_for(table):
+            try:
+                res = self._client.table(table).insert(payloads).execute()
+                return [dict(row) for row in (res.data or [])]
+            except Exception as exc:
+                if not self._is_missing_table_error(exc):
+                    raise
+                self._mem_fallback_tables.add(table)
 
-        self._mem[table].extend(payloads)
+        self._mem.setdefault(table, []).extend(payloads)
         return deepcopy(payloads)
 
     def update(self, table: str, filters: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any] | None:
-        if self.use_supabase:
-            query = self._client.table(table).update(patch)
-            for col, val in filters.items():
-                query = query.eq(col, val)
-            res = query.execute()
-            return dict(res.data[0]) if res.data else None
+        if self._use_supa_for(table):
+            try:
+                query = self._client.table(table).update(patch)
+                for col, val in filters.items():
+                    query = query.eq(col, val)
+                res = query.execute()
+                return dict(res.data[0]) if res.data else None
+            except Exception as exc:
+                if not self._is_missing_table_error(exc):
+                    raise
+                self._mem_fallback_tables.add(table)
 
-        for row in self._mem[table]:
+        for row in self._mem.get(table, []):
             if all(row.get(k) == v for k, v in filters.items()):
                 row.update(deepcopy(patch))
                 return deepcopy(row)
         return None
 
     def update_many(self, table: str, filters: dict[str, Any], patch: dict[str, Any]) -> list[dict[str, Any]]:
-        if self.use_supabase:
-            query = self._client.table(table).update(patch)
-            for col, val in filters.items():
-                query = query.eq(col, val)
-            res = query.execute()
-            return [dict(row) for row in (res.data or [])]
+        if self._use_supa_for(table):
+            try:
+                query = self._client.table(table).update(patch)
+                for col, val in filters.items():
+                    query = query.eq(col, val)
+                res = query.execute()
+                return [dict(row) for row in (res.data or [])]
+            except Exception as exc:
+                if not self._is_missing_table_error(exc):
+                    raise
+                self._mem_fallback_tables.add(table)
 
         updated: list[dict[str, Any]] = []
-        for row in self._mem[table]:
+        for row in self._mem.get(table, []):
             if all(row.get(k) == v for k, v in filters.items()):
                 row.update(deepcopy(patch))
                 updated.append(deepcopy(row))
         return updated
 
     def delete_all(self, table: str) -> None:
-        if self.use_supabase:
-            # Supabase requires a filter for delete; match all non-null IDs
-            self._client.table(table).delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
-            return
+        if self._use_supa_for(table):
+            try:
+                # Supabase requires a filter for delete; match all non-null IDs
+                self._client.table(table).delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
+                return
+            except Exception as exc:
+                if not self._is_missing_table_error(exc):
+                    raise
+                self._mem_fallback_tables.add(table)
         self._mem[table] = []
 
 

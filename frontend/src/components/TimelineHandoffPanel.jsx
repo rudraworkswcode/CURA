@@ -108,7 +108,7 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
         </div>
         {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger">{error}</div>}
         {handoff?.auto_summary && (
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div className="rounded-lg border border-border bg-surface p-3">
               <div className="text-muted">Dosage Status</div>
               <div className={`font-bold mt-1 ${handoff.auto_summary.dosage_locked ? "text-danger" : "text-safe"}`}>
@@ -126,10 +126,6 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
             <div className="rounded-lg border border-border bg-surface p-3">
               <div className="text-muted">Unresolved Excipient Alerts</div>
               <div className="font-bold mt-1">{handoff.auto_summary.unresolved_excipient_alerts_count}</div>
-            </div>
-            <div className="rounded-lg border border-border bg-surface p-3">
-              <div className="text-muted">Active Refill Dispatches</div>
-              <div className="font-bold mt-1">{handoff.auto_summary.active_refill_dispatches_count}</div>
             </div>
           </div>
         )}

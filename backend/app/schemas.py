@@ -622,3 +622,29 @@ class NurseBookingRecord(BaseModel):
 class NurseBookingListResponse(BaseModel):
     patient_id: str
     bookings: list[NurseBookingRecord]
+
+
+# --- CURA AI Assistant Chatbot ---
+
+class AssistantChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class AssistantChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[AssistantChatTurn] = Field(default_factory=list, max_length=12)
+    user_role: Literal["visitor", "patient", "caregiver", "nurse"] = "visitor"
+    patient_id: str | None = None
+    current_page: str | None = None
+
+
+class AssistantChatResponse(BaseModel):
+    reply: str
+    model_used: str
+    patient_context_loaded: bool = False
+
+
+class AssistantStatusResponse(BaseModel):
+    configured: bool
+    model: str

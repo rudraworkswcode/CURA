@@ -4,11 +4,9 @@ import {
   CheckCircle2,
   Clock,
   HeartPulse,
-  MapPin,
   Pill,
   ShieldAlert,
   Stethoscope,
-  Truck,
   UserCheck,
 } from "lucide-react";
 import { curaApi } from "../api/client";
@@ -16,7 +14,6 @@ import { curaApi } from "../api/client";
 export default function PatientHomePanel({ patient, view = "overview", refreshKey = 0 }) {
   const [profile, setProfile] = useState(null);
   const [vitals, setVitals] = useState(null);
-  const [refills, setRefills] = useState([]);
   const [nurseRequests, setNurseRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,14 +27,12 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
         const results = await Promise.allSettled([
           curaApi.getExcipientProfile(patient.id),
           curaApi.getVitals(patient.id, 14),
-          curaApi.listRefills(patient.id),
           curaApi.listNurseRequests({ patientId: patient.id }),
         ]);
         if (!active) return;
-        const [profRes, vitRes, refRes, reqsRes] = results;
+        const [profRes, vitRes, reqsRes] = results;
         if (profRes.status === "fulfilled") setProfile(profRes.value);
         if (vitRes.status === "fulfilled") setVitals(vitRes.value);
-        if (refRes.status === "fulfilled") setRefills(refRes.value.dispatches || []);
         if (reqsRes.status === "fulfilled") setNurseRequests(reqsRes.value.requests || []);
         const firstErr = results.find((r) => r.status === "rejected");
         if (firstErr) setError(firstErr.reason?.message || "Some care details could not be loaded.");
@@ -123,67 +118,6 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
           </div>
         </section>
       </div>
-    );
-  }
-
-  if (view === "refills") {
-    return (
-      <section className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-2">
-          <Truck className="w-5 h-5 text-primary" />
-          <div>
-            <h2 className="text-lg font-semibold text-ink">My Medicine Refill Status</h2>
-            <p className="text-xs text-muted">
-              Coordinated by {patient.caregiver_name} with verified PMBJP Jan Aushadhi volunteers.
-            </p>
-          </div>
-        </div>
-
-        {latestVital && (
-          <div className="rounded-xl border border-border bg-surface p-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="text-xs text-muted">Estimated Home Medicine Stock</div>
-              <div className="text-xl font-bold text-ink mt-0.5">
-                {latestVital.med_stock_days_remaining} day(s) remaining
-              </div>
-            </div>
-            <span
-              className={`text-xs px-3 py-1 rounded-full font-medium ${
-                latestVital.med_stock_days_remaining <= 3
-                  ? "bg-amber-100 text-amber-900"
-                  : "bg-emerald-100 text-emerald-800"
-              }`}
-            >
-              {latestVital.med_stock_days_remaining <= 3 ? "Refill Due Soon" : "Stock Healthy"}
-            </span>
-          </div>
-        )}
-
-        {refills.length === 0 ? (
-          <p className="text-sm text-muted py-6 text-center border border-dashed border-border rounded-xl">
-            No refill deliveries are currently in transit. Your caregiver will dispatch a verified volunteer whenever
-            stock runs low.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {refills.map((d) => (
-              <div key={d.dispatch_id} className="rounded-xl border border-border bg-surface/60 p-4 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-ink">{d.volunteer.full_name} (Verified Volunteer)</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 font-medium capitalize">
-                    {d.status} · {d.distance_km} km away
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-muted">
-                  <MapPin className="w-3.5 h-3.5 text-primary" />
-                  <span>{d.volunteer.nearest_jan_aushadhi_kendra}</span>
-                </div>
-                <div className="text-xs text-ink">Medicines: {d.medications_requested.join(", ")}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
     );
   }
 

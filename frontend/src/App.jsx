@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ExternalLink,
-  HeartHandshake,
   Lock,
   LogOut,
   Moon,
@@ -9,12 +8,12 @@ import {
   Radio,
   Stethoscope,
   Sun,
-  User,
   UserCheck,
   X,
 } from "lucide-react";
 import { curaApi } from "./api/client";
 import AuthModal, { updateRegisteredProfile } from "./components/AuthModal";
+import CuraAssistantWidget from "./components/CuraAssistantWidget";
 import { CuraWordmark } from "./components/CuraLogoMark";
 import ExcipientPanel from "./components/ExcipientPanel";
 import LandingPage from "./components/LandingPage";
@@ -22,7 +21,6 @@ import NurseHiringPanel from "./components/NurseHiringPanel";
 import NurseRequestsPanel from "./components/NurseRequestsPanel";
 import PatientHomePanel from "./components/PatientHomePanel";
 import PatientOnboarding from "./components/PatientOnboarding";
-import RefillPanel from "./components/RefillPanel";
 import TelegramPreviewPanel from "./components/TelegramPreviewPanel";
 import TimelineHandoffPanel from "./components/TimelineHandoffPanel";
 import VitalsDriftPanel from "./components/VitalsDriftPanel";
@@ -35,32 +33,35 @@ const ROLE_LABELS = {
   nurse: "Visiting Nurse",
 };
 
-const ROLE_DEFAULTS = {
-  patient: {
-    role: "patient",
-    name: "Ramesh Kulkarni",
-    email: "ramesh.kulkarni@cura.demo",
-    patientId: "11111111-1111-1111-1111-111111111111",
-    defaultTab: "patient-home",
-  },
-  caregiver: {
-    role: "caregiver",
-    name: "Priya Kulkarni",
-    email: "priya.kulkarni@cura.demo",
-    patientId: "11111111-1111-1111-1111-111111111111",
-    defaultTab: "hire-nurse",
-  },
-  nurse: {
-    role: "nurse",
-    name: "Nurse Kavita Rao",
-    email: "kavita.rao@cura.demo",
-    patientId: "11111111-1111-1111-1111-111111111111",
-    defaultTab: "nurse-inbox",
-  },
+const DEFAULT_TAB_BY_ROLE = {
+  patient: "patient-home",
+  caregiver: "hire-nurse",
+  nurse: "nurse-inbox",
 };
 
 function defaultTabForRole(role) {
-  return ROLE_DEFAULTS[role]?.defaultTab || "hire-nurse";
+  return DEFAULT_TAB_BY_ROLE[role] || "hire-nurse";
+}
+
+function getCaregiverAddedPatientIds(user) {
+  if (!user || user.role !== "caregiver") return new Set();
+  if (Array.isArray(user.patientIds)) {
+    return new Set(user.patientIds);
+  }
+  return user.patientId ? new Set([user.patientId]) : new Set();
+}
+
+function getNurseAcceptedPatientIds(user, confirmedReqs) {
+  if (!user || user.role !== "nurse") return new Set();
+  const ids = new Set(Array.isArray(user.acceptedPatientIds) ? user.acceptedPatientIds : []);
+  const userNameNorm = (user.name || "").trim().toLowerCase();
+  for (const req of confirmedReqs || []) {
+    const responderNorm = (req.responded_by || "").trim().toLowerCase();
+    if (userNameNorm && responderNorm === userNameNorm && req.patient_id) {
+      ids.add(req.patient_id);
+    }
+  }
+  return ids;
 }
 
 function readInitialSession() {
@@ -74,7 +75,6 @@ function readInitialSession() {
 
 export default function App() {
   const [authUser, setAuthUser] = useState(readInitialSession);
-  const [introSeen, setIntroSeen] = useState(() => Boolean(readInitialSession()));
   const [authModal, setAuthModal] = useState({
     open: false,
     mode: "login",
@@ -89,6 +89,7 @@ export default function App() {
     defaultTabForRole(readInitialSession()?.role || "caregiver"),
   );
   const [pendingNurseRequests, setPendingNurseRequests] = useState(0);
+  const [confirmedNurseRequests, setConfirmedNurseRequests] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [apiError, setApiError] = useState("");
   const [liveBot, setLiveBot] = useState({
@@ -101,25 +102,39 @@ export default function App() {
   const [liveToast, setLiveToast] = useState(null);
   const lastSyncVersionRef = useRef(0);
 
-  async function loadPatients(keepId = null, roleOverride = null, userPatientId = null) {
+  async function loadPatients(keepId = null, userOverride = null) {
     try {
       setApiError("");
-      const [patientsRes, pendingRes] = await Promise.all([
+      const [patientsRes, allReqsRes] = await Promise.all([
         curaApi.listPatients(),
-        curaApi.listNurseRequests({ status: "pending" }).catch(() => ({ requests: [] })),
+        curaApi.listNurseRequests().catch(() => ({ requests: [] })),
       ]);
       const list = patientsRes.patients || [];
+      const allReqs = allReqsRes.requests || [];
+      const confirmedReqs = allReqs.filter((r) => r.status === "confirmed");
+
       setPatients(list);
       setPatientsLoaded(true);
-      setPendingNurseRequests((pendingRes.requests || []).length);
-      const effectiveRole = roleOverride || authUser?.role;
-      const preferredId = keepId || userPatientId || selectedId || authUser?.patientId;
-      if (preferredId && list.some((p) => p.id === preferredId)) {
+      setPendingNurseRequests(allReqs.filter((r) => r.status === "pending").length);
+      setConfirmedNurseRequests(confirmedReqs);
+
+      const activeUser = userOverride || authUser;
+      const effectiveRole = activeUser?.role;
+      let allowedIds = new Set();
+      if (effectiveRole === "nurse") {
+        allowedIds = getNurseAcceptedPatientIds(activeUser, confirmedReqs);
+      } else if (effectiveRole === "caregiver") {
+        allowedIds = getCaregiverAddedPatientIds(activeUser);
+      } else if (effectiveRole === "patient" && activeUser?.patientId) {
+        allowedIds = new Set([activeUser.patientId]);
+      }
+
+      const preferredId = keepId || selectedId || activeUser?.patientId;
+      if (preferredId && allowedIds.has(preferredId) && list.some((p) => p.id === preferredId)) {
         setSelectedId(preferredId);
-      } else if (effectiveRole === "nurse") {
-        setSelectedId(list[0]?.id || "");
       } else {
-        setSelectedId("");
+        const firstAllowed = list.find((p) => allowedIds.has(p.id));
+        setSelectedId(firstAllowed?.id || "");
       }
     } catch (err) {
       setApiError(`Backend unreachable at ${curaApi.baseUrl}: ${err.message}`);
@@ -153,7 +168,7 @@ export default function App() {
         });
         const nextVersion = Number(feed.sync_version || 0);
         if (lastSyncVersionRef.current > 0 && nextVersion > lastSyncVersionRef.current) {
-          loadPatients(selectedId || authUser?.patientId || null);
+          loadPatients(selectedId || authUser?.patientId || null, authUser);
           setRefreshKey((k) => k + 1);
           if (feed.latest_update) {
             setLiveToast(feed.latest_update);
@@ -173,15 +188,26 @@ export default function App() {
     };
   }, [authUser?.role, selectedId]);
 
-  const patient = patients.find((p) => p.id === selectedId) || null;
+  const caregiverAddedIds = getCaregiverAddedPatientIds(authUser);
+  const caregiverSelectablePatients = patients.filter((p) => caregiverAddedIds.has(p.id));
+  const nurseAcceptedIds = getNurseAcceptedPatientIds(authUser, confirmedNurseRequests);
+  const nurseSelectablePatients = patients.filter((p) => nurseAcceptedIds.has(p.id));
+  const selectablePatients =
+    authUser?.role === "nurse"
+      ? nurseSelectablePatients
+      : authUser?.role === "caregiver"
+      ? caregiverSelectablePatients
+      : authUser?.patientId
+      ? patients.filter((p) => p.id === authUser.patientId)
+      : [];
+  const patient = selectablePatients.find((p) => p.id === selectedId) || selectablePatients[0] || null;
   const apiActorRole = authUser?.role === "nurse" ? "nurse" : "caregiver";
 
-  function getTabsForRole(role) {
+  function getTabsForRole(role, activePatient = patient) {
     if (role === "patient") {
       return [
         { id: "patient-home", label: "My Daily Plan" },
         { id: "patient-vitals", label: "My Vitals" },
-        { id: "patient-refills", label: "Refill Status" },
       ];
     }
     if (role === "nurse") {
@@ -191,23 +217,28 @@ export default function App() {
           label: "Care Requests",
           badge: pendingNurseRequests > 0 ? pendingNurseRequests : null,
         },
-        { id: "vitals", label: "Clinical Vitals & Drift" },
-        { id: "excipients", label: "Excipient Audit" },
-        ...(patient?.nurse_assisted_mode ? [{ id: "handoff", label: "Shift Handoff" }] : []),
+        ...(activePatient
+          ? [
+              { id: "vitals", label: "Clinical Vitals & Drift" },
+              { id: "excipients", label: "Excipient Audit" },
+              ...(activePatient.nurse_assisted_mode
+                ? [{ id: "handoff", label: "Shift Handoff" }]
+                : []),
+            ]
+          : []),
       ];
     }
     // Caregiver portal
     return [
       { id: "hire-nurse", label: "Hire a Nurse (Bengaluru)" },
       { id: "excipients", label: "Excipient Engine" },
-      { id: "refills", label: "Jan Aushadhi Refills" },
       { id: "vitals", label: "Home Vitals" },
       { id: "timeline", label: "Care Timeline" },
       { id: "telegram", label: "Telegram Alerts" },
     ];
   }
 
-  const tabs = authUser ? getTabsForRole(authUser.role) : [];
+  const tabs = authUser ? getTabsForRole(authUser.role, patient) : [];
 
   useEffect(() => {
     if (!authUser) return;
@@ -222,7 +253,6 @@ export default function App() {
   }
 
   function handleAuthenticate(user) {
-    setIntroSeen(true);
     setAuthUser(user);
     setAddingPatient(false);
     try {
@@ -233,7 +263,7 @@ export default function App() {
     setSelectedId(user.patientId || "");
     setActiveTab(defaultTabForRole(user.role));
     setAuthModal((m) => ({ ...m, open: false }));
-    loadPatients(user.patientId || null, user.role, user.patientId || null);
+    loadPatients(user.patientId || null, user);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -258,33 +288,10 @@ export default function App() {
         patientIds: nextIds,
       });
     }
-    await loadPatients(created.id, updatedUser.role, created.id);
+    await loadPatients(created.id, updatedUser);
     setActiveTab(defaultTabForRole(updatedUser.role));
     setRefreshKey((k) => k + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function handleSwitchRole(nextRole) {
-    const preset = ROLE_DEFAULTS[nextRole];
-    if (!preset) return;
-    const targetPatientId = selectedId || authUser?.patientId || preset.patientId;
-    const nextUser = {
-      ...authUser,
-      role: nextRole,
-      name: preset.name,
-      email: preset.email,
-      patientId: targetPatientId,
-      isDemo: true,
-    };
-    setAuthUser(nextUser);
-    try {
-      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextUser));
-    } catch {
-      // ignore storage errors
-    }
-    setActiveTab(preset.defaultTab);
-    setRefreshKey((k) => k + 1);
-    loadPatients(targetPatientId, nextRole, targetPatientId);
   }
 
   function handleSignOut() {
@@ -310,8 +317,29 @@ export default function App() {
     setRefreshKey((k) => k + 1);
   }
 
-  function handleDataMutated() {
-    loadPatients(patient?.id);
+  function handleDataMutated(updatedRequest = null) {
+    const confirmedPatientId =
+      updatedRequest?.status === "confirmed" ? updatedRequest.patient_id : null;
+    let nextUser = authUser;
+    if (confirmedPatientId && authUser?.role === "nurse") {
+      const nextAccepted = Array.from(
+        new Set([...(authUser.acceptedPatientIds || []), confirmedPatientId]),
+      );
+      nextUser = { ...authUser, acceptedPatientIds: nextAccepted };
+      setAuthUser(nextUser);
+      try {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextUser));
+      } catch {
+        // ignore storage errors
+      }
+      if (authUser.id) {
+        updateRegisteredProfile(authUser.id, { acceptedPatientIds: nextAccepted });
+      }
+    }
+    if (confirmedPatientId) {
+      setSelectedId(confirmedPatientId);
+    }
+    loadPatients(confirmedPatientId || patient?.id, nextUser);
     setRefreshKey((k) => k + 1);
   }
 
@@ -324,6 +352,20 @@ export default function App() {
     setRefreshKey((k) => k + 1);
   }
 
+  const requiresPatientIntake = Boolean(
+    authUser &&
+      (authUser.role === "caregiver" || authUser.role === "patient") &&
+      (addingPatient || !authUser.patientId || (patientsLoaded && !apiError && !patient))
+  );
+
+  const assistantWidget = (
+    <CuraAssistantWidget
+      userRole={authUser ? authUser.role : "visitor"}
+      patient={authUser && !requiresPatientIntake ? patient : null}
+      currentPage={!authUser ? "landing" : requiresPatientIntake ? "onboarding" : activeTab}
+    />
+  );
+
   if (!authUser) {
     return (
       <>
@@ -331,8 +373,6 @@ export default function App() {
           onOpenAuth={handleOpenAuth}
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          skipInitialIntro={introSeen}
-          onIntroComplete={() => setIntroSeen(true)}
         />
         <AuthModal
           isOpen={authModal.open}
@@ -341,22 +381,22 @@ export default function App() {
           onClose={() => setAuthModal((m) => ({ ...m, open: false }))}
           onAuthenticate={handleAuthenticate}
         />
+        {assistantWidget}
       </>
     );
   }
 
-  const requiresPatientIntake =
-    (authUser.role === "caregiver" || authUser.role === "patient") &&
-    (addingPatient || !authUser.patientId || (patientsLoaded && !apiError && !patient));
-
   if (requiresPatientIntake) {
     return (
-      <PatientOnboarding
-        authUser={authUser}
-        onPatientCreated={handlePatientCreated}
-        onSignOut={handleSignOut}
-        onCancel={addingPatient && patient ? () => setAddingPatient(false) : null}
-      />
+      <>
+        <PatientOnboarding
+          authUser={authUser}
+          onPatientCreated={handlePatientCreated}
+          onSignOut={handleSignOut}
+          onCancel={addingPatient && patient ? () => setAddingPatient(false) : null}
+        />
+        {assistantWidget}
+      </>
     );
   }
 
@@ -379,55 +419,14 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Quick Portal Switcher for effortless Caregiver <-> Nurse <-> Patient routing */}
-            <div
-              className="inline-flex items-center rounded-full border border-border bg-surface p-0.5"
-              role="group"
-              aria-label="Switch portal role"
-            >
-              {[
-                { id: "patient", label: "Patient", icon: User },
-                { id: "caregiver", label: "Caregiver", icon: HeartHandshake },
-                { id: "nurse", label: "Nurse", icon: Stethoscope },
-              ].map((r) => {
-                const Icon = r.icon;
-                const active = authUser.role === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => handleSwitchRole(r.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors ${
-                      active ? "bg-primary text-white" : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    <Icon className="w-3 h-3" />
-                    <span>{r.label}</span>
-                    {r.id === "nurse" && pendingNurseRequests > 0 && (
-                      <span
-                        className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          active ? "bg-white text-primary" : "bg-burnt text-white"
-                        }`}
-                      >
-                        {pendingNurseRequests}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {patient && authUser.role !== "patient" && (
+            {patient && authUser.role !== "patient" && selectablePatients.length > 1 && (
               <select
                 value={patient.id}
                 onChange={(e) => setSelectedId(e.target.value)}
                 aria-label="Select patient"
                 className="rounded-full border border-border px-3 py-1.5 font-medium bg-surface text-ink"
               >
-                {(authUser.role === "caregiver" && authUser.patientIds?.length
-                  ? patients.filter((p) => authUser.patientIds.includes(p.id))
-                  : patients
-                ).map((p) => (
+                {selectablePatients.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.full_name} ({p.age}, {p.city})
                   </option>
@@ -580,6 +579,41 @@ export default function App() {
           </div>
         )}
 
+        {authUser.role === "nurse" && !patient && !apiError && (
+          <>
+            <div className="rounded-2xl border border-tiffany/50 bg-tiffany-soft/60 px-4 py-3 text-xs sm:text-sm text-ink">
+              <strong className="text-primary">No confirmed patient assignment yet:</strong>{" "}
+              Confirm an incoming care request below to unlock that patient&apos;s{" "}
+              <strong>Clinical Vitals &amp; Drift</strong>, <strong>Excipient Audit</strong>, and{" "}
+              <strong>Shift Handoff</strong> details.
+            </div>
+            <nav className="flex flex-wrap gap-1.5 pb-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-primary text-white"
+                >
+                  <span>{tab.label}</span>
+                  {tab.badge && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-white text-primary">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </nav>
+            <NurseRequestsPanel
+              nurseName={authUser.name}
+              acceptedPatientIds={Array.from(nurseAcceptedIds)}
+              refreshKey={refreshKey}
+              onDataMutated={handleDataMutated}
+              onOpenPatientRounds={handleOpenPatientRounds}
+            />
+          </>
+        )}
+
         {patient && (
           <>
             {/* Role-Aware Context Strip */}
@@ -641,9 +675,6 @@ export default function App() {
             {authUser.role === "patient" && activeTab === "patient-vitals" && (
               <PatientHomePanel patient={patient} view="vitals" refreshKey={refreshKey} />
             )}
-            {authUser.role === "patient" && activeTab === "patient-refills" && (
-              <PatientHomePanel patient={patient} view="refills" refreshKey={refreshKey} />
-            )}
 
             {/* CAREGIVER-ONLY NURSE HIRING PANEL */}
             {authUser.role === "caregiver" && activeTab === "hire-nurse" && (
@@ -660,6 +691,7 @@ export default function App() {
             {authUser.role === "nurse" && activeTab === "nurse-inbox" && (
               <NurseRequestsPanel
                 nurseName={authUser.name}
+                acceptedPatientIds={Array.from(nurseAcceptedIds)}
                 refreshKey={refreshKey}
                 onDataMutated={handleDataMutated}
                 onOpenPatientRounds={handleOpenPatientRounds}
@@ -701,15 +733,13 @@ export default function App() {
                 onDataMutated={handleDataMutated}
               />
             )}
-            {authUser.role === "caregiver" && activeTab === "refills" && (
-              <RefillPanel patient={patient} refreshKey={refreshKey} onDataMutated={handleDataMutated} />
-            )}
             {authUser.role === "caregiver" && activeTab === "telegram" && (
               <TelegramPreviewPanel patient={patient} authUser={authUser} refreshKey={refreshKey} />
             )}
           </>
         )}
       </main>
+      {assistantWidget}
     </div>
   );
 }

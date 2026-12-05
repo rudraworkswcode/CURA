@@ -5,7 +5,6 @@ import { curaApi } from "../api/client";
 const ROLE_STYLES = {
   doctor: "bg-red-100 text-red-800",
   caregiver: "bg-amber-100 text-amber-900",
-  volunteer: "bg-teal-100 text-teal-800",
 };
 
 export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) {
@@ -203,11 +202,10 @@ export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) 
             </button>
           </div>
         </div>
-
         {preview.messages.length === 0 ? (
           <p className="text-sm text-muted py-6 text-center border border-dashed border-border rounded-xl">
             No Telegram pings logged yet. Click &ldquo;Ping @{botUsername} Live&rdquo; above or trigger any vitals,
-            excipient, refill, or nurse hiring action.
+            excipient, handoff, or nurse hiring action.
           </p>
         ) : (
           <div className="space-y-3">
