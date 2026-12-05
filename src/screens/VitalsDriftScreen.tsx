@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,10 +17,10 @@ import {
   Lock,
   ShieldCheck,
   TrendingUp,
-  Unlock,
 } from "lucide-react-native";
 import { curaApi, CuraApiError } from "../api/client";
 import { PatientContextStrip } from "../components/PatientContextStrip";
+import { SosLockedOverlay } from "../components/SosLockedOverlay";
 import { useNurse } from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
 import { RADII } from "../theme/tokens";
@@ -36,8 +35,15 @@ type Props = BottomTabScreenProps<NurseTabParamList, "Vitals">;
 
 export function VitalsDriftScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const { selectedPatient, activeNurse, refreshKey, notifyDataMutated, refreshPatients } =
-    useNurse();
+  const {
+    selectedPatient,
+    activeNurse,
+    refreshKey,
+    isEmergencyLocked,
+    markPatientDosageLocked,
+    notifyDataMutated,
+    refreshPatients,
+  } = useNurse();
   const patientId = selectedPatient?.id || "";
 
   const [data, setData] = useState<VitalsHistoryResponse | null>(null);
@@ -66,6 +72,9 @@ export function VitalsDriftScreen({ navigation }: Props) {
       const res = await curaApi.getVitals(patientId, 14);
       if (seq !== reqSeqRef.current) return;
       setData(res);
+      if (res.dosage_locked) {
+        markPatientDosageLocked(patientId, res.dosage_lock_reason);
+      }
       setError("");
       setErrorCode("");
     } catch (err) {
@@ -77,7 +86,18 @@ export function VitalsDriftScreen({ navigation }: Props) {
         setLoading(false);
       }
     }
-  }, [patientId]);
+  }, [patientId, markPatientDosageLocked]);
+
+  useEffect(() => {
+    if (!isEmergencyLocked) {
+      setLastResult((prev) => (prev?.dosage_locked ? null : prev));
+      setData((prev) =>
+        prev?.dosage_locked
+          ? { ...prev, dosage_locked: false, dosage_lock_reason: null }
+          : prev
+      );
+    }
+  }, [isEmergencyLocked]);
 
   useEffect(() => {
     setData(null);
@@ -135,39 +155,14 @@ export function VitalsDriftScreen({ navigation }: Props) {
         notes: form.notes.trim() || null,
       });
       setLastResult(res);
+      if (res.dosage_locked) {
+        markPatientDosageLocked(selectedPatient.id, res.dosage_lock_reason);
+      }
       await loadVitals();
+      await refreshPatients(selectedPatient.id, false);
       notifyDataMutated(selectedPatient.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Log failed");
-      setErrorCode(err instanceof CuraApiError ? err.errorCode : "");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function confirmDoctorUnlock() {
-    if (!selectedPatient || !data?.sliding_scale_rules) return;
-    Alert.alert("Unlock Dosage", `${selectedPatient.full_name}?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Unlock", style: "destructive", onPress: handleDoctorUnlock },
-    ]);
-  }
-
-  async function handleDoctorUnlock() {
-    if (!selectedPatient || !data?.sliding_scale_rules) return;
-    setBusy(true);
-    setError("");
-    setErrorCode("");
-    try {
-      await curaApi.updateSlidingScale(selectedPatient.id, {
-        approved_by_doctor: selectedPatient.doctor_name,
-        unlock_dosage: true,
-        rules_json: data.sliding_scale_rules.rules_json,
-      });
-      await loadVitals();
-      notifyDataMutated(selectedPatient.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unlock failed");
       setErrorCode(err instanceof CuraApiError ? err.errorCode : "");
     } finally {
       setBusy(false);
@@ -189,6 +184,11 @@ export function VitalsDriftScreen({ navigation }: Props) {
     } finally {
       setDriftBusy(false);
     }
+  }
+
+  // Lock screen completely whenever SOS is triggered OR dosage safety lock is active
+  if (isEmergencyLocked || data?.dosage_locked) {
+    return <SosLockedOverlay onOpenSOS={() => navigation.navigate("SOS")} />;
   }
 
   if (!selectedPatient) {
@@ -381,7 +381,7 @@ export function VitalsDriftScreen({ navigation }: Props) {
         )}
       </View>
 
-      {/* Guardrails & Drift */}
+      {/* Guardrails & Drift (Unlock intentionally removed — SOS page only) */}
       <View
         style={[
           styles.card,
@@ -423,43 +423,27 @@ export function VitalsDriftScreen({ navigation }: Props) {
           </View>
         )}
 
-        <View style={styles.btnRow}>
-          <Pressable
-            onPress={handleDriftCheck}
-            disabled={driftBusy}
-            style={[
-              styles.driftBtn,
-              {
-                borderColor: colors.primary,
-                backgroundColor: colors.primarySoft,
-                opacity: driftBusy ? 0.6 : 1,
-              },
-            ]}
-          >
-            {driftBusy ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <TrendingUp size={14} color={colors.primary} />
-            )}
-            <Text style={[styles.driftBtnText, { color: colors.primary }]}>
-              10-Day Drift
-            </Text>
-          </Pressable>
-
-          {data?.dosage_locked && (
-            <Pressable
-              onPress={confirmDoctorUnlock}
-              disabled={busy}
-              style={[
-                styles.unlockBtn,
-                { backgroundColor: colors.danger, opacity: busy ? 0.6 : 1 },
-              ]}
-            >
-              <Unlock size={14} color={colors.white} />
-              <Text style={[styles.unlockBtnText, { color: colors.white }]}>Unlock</Text>
-            </Pressable>
+        <Pressable
+          onPress={handleDriftCheck}
+          disabled={driftBusy}
+          style={[
+            styles.driftBtn,
+            {
+              borderColor: colors.primary,
+              backgroundColor: colors.primarySoft,
+              opacity: driftBusy ? 0.6 : 1,
+            },
+          ]}
+        >
+          {driftBusy ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <TrendingUp size={14} color={colors.primary} />
           )}
-        </View>
+          <Text style={[styles.driftBtnText, { color: colors.primary }]}>
+            10-Day Drift
+          </Text>
+        </Pressable>
 
         {driftResult && (
           <View
@@ -715,7 +699,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   driftBtn: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -725,19 +708,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   driftBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  unlockBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: RADII.md,
-  },
-  unlockBtnText: {
     fontSize: 12,
     fontWeight: "700",
   },

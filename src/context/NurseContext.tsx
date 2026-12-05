@@ -25,6 +25,7 @@ const NURSE_SESSION_STORAGE_KEY = "cura_nurse_auth_session_v2";
 const SELECTED_PATIENT_STORAGE_KEY = "cura_nurse_selected_patient_id";
 const DOCTOR_TG_STORAGE_KEY = "cura_nurse_doctor_tg_username";
 const DOCTOR_PHONE_STORAGE_KEY = "cura_nurse_doctor_phone";
+const SOS_ACTIVE_STORAGE_KEY = "cura_nurse_sos_active_v1";
 const POLL_INTERVAL_MS = 15000;
 
 export const ENV_DEFAULT_DOCTOR_TG = (
@@ -36,6 +37,22 @@ export const ENV_DEFAULT_DOCTOR_TG = (
 export const ENV_DEFAULT_DOCTOR_PHONE = (
   process.env.EXPO_PUBLIC_DOCTOR_PHONE || "+919845044110"
 ).trim();
+
+export interface SosActionOutcome {
+  id: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface SosTriggerReceipt {
+  triggeredAt: string;
+  patientId: string;
+  patientName: string;
+  doctorName: string;
+  callChannel: string;
+  outcomes: SosActionOutcome[];
+}
 
 interface NurseContextValue {
   hydrated: boolean;
@@ -54,6 +71,9 @@ interface NurseContextValue {
   apiError: string;
   patientPickerOpen: boolean;
   settingsOpen: boolean;
+  sosTriggered: boolean;
+  sosReceipt: SosTriggerReceipt | null;
+  isEmergencyLocked: boolean;
   setPatientPickerOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   signIn: (profile: NurseProfile) => Promise<void>;
@@ -65,6 +85,9 @@ interface NurseContextValue {
   saveApiUrlWithoutTest: (rawUrl: string) => Promise<string>;
   resetApiUrl: () => Promise<string>;
   updateDoctorContact: (next: { telegramUsername: string; phone: string }) => Promise<void>;
+  activateSosLock: (receipt: SosTriggerReceipt) => Promise<void>;
+  markPatientDosageLocked: (patientId: string, reason?: string | null) => void;
+  unlockEmergencyLock: () => Promise<void>;
 }
 
 const NurseContext = createContext<NurseContextValue | null>(null);
@@ -85,14 +108,26 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
   const [apiError, setApiError] = useState<string>("");
   const [patientPickerOpen, setPatientPickerOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [sosTriggered, setSosTriggered] = useState<boolean>(false);
+  const [sosReceipt, setSosReceipt] = useState<SosTriggerReceipt | null>(null);
 
   const selectedPatientIdRef = useRef<string>("");
+  const patientsRef = useRef<PatientSummary[]>([]);
+  const sosReceiptRef = useRef<SosTriggerReceipt | null>(null);
   const fetchSeqRef = useRef<number>(0);
   const appStateRef = useRef<string>(AppState.currentState || "active");
 
   useEffect(() => {
     selectedPatientIdRef.current = selectedPatientId;
   }, [selectedPatientId]);
+
+  useEffect(() => {
+    patientsRef.current = patients;
+  }, [patients]);
+
+  useEffect(() => {
+    sosReceiptRef.current = sosReceipt;
+  }, [sosReceipt]);
 
   const refreshPatients = useCallback(
     async (keepId: string | null = null, silent = false) => {
@@ -188,6 +223,64 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const activateSosLock = useCallback(async (receipt: SosTriggerReceipt) => {
+    sosReceiptRef.current = receipt;
+    setSosTriggered(true);
+    setSosReceipt(receipt);
+    await AsyncStorage.setItem(
+      SOS_ACTIVE_STORAGE_KEY,
+      JSON.stringify({ active: true, receipt })
+    ).catch(() => {});
+  }, []);
+
+  const markPatientDosageLocked = useCallback(
+    (patientId: string, reason?: string | null) => {
+      setPatients((prev) =>
+        prev.map((p) =>
+          p.id === patientId
+            ? {
+                ...p,
+                dosage_locked: true,
+                dosage_lock_reason: reason ?? p.dosage_lock_reason,
+              }
+            : p
+        )
+      );
+    },
+    []
+  );
+
+  // Sole unlock path — invoked exclusively from EmergencySOSScreen
+  const unlockEmergencyLock = useCallback(async () => {
+    const candidateIds = new Set<string>();
+    if (selectedPatientIdRef.current) {
+      candidateIds.add(selectedPatientIdRef.current);
+    }
+    if (sosReceiptRef.current?.patientId) {
+      candidateIds.add(sosReceiptRef.current.patientId);
+    }
+
+    for (const pid of candidateIds) {
+      const target = patientsRef.current.find((p) => p.id === pid);
+      if (target?.dosage_locked) {
+        const vitalsRes = await curaApi.getVitals(target.id, 14);
+        await curaApi.updateSlidingScale(target.id, {
+          approved_by_doctor:
+            vitalsRes.sliding_scale_rules.approved_by_doctor || target.doctor_name,
+          unlock_dosage: true,
+          rules_json: vitalsRes.sliding_scale_rules.rules_json,
+        });
+      }
+    }
+
+    sosReceiptRef.current = null;
+    setSosTriggered(false);
+    setSosReceipt(null);
+    await AsyncStorage.removeItem(SOS_ACTIVE_STORAGE_KEY).catch(() => {});
+    await refreshPatients(selectedPatientIdRef.current || null, false);
+    setRefreshKey((k) => k + 1);
+  }, [refreshPatients]);
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -197,12 +290,14 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
         storedPatientId,
         storedDocTg,
         storedDocPhone,
+        storedSosRaw,
       ] = await Promise.all([
         hydrateStoredApiUrl(),
         AsyncStorage.getItem(NURSE_SESSION_STORAGE_KEY).catch(() => null),
         AsyncStorage.getItem(SELECTED_PATIENT_STORAGE_KEY).catch(() => null),
         AsyncStorage.getItem(DOCTOR_TG_STORAGE_KEY).catch(() => null),
         AsyncStorage.getItem(DOCTOR_PHONE_STORAGE_KEY).catch(() => null),
+        AsyncStorage.getItem(SOS_ACTIVE_STORAGE_KEY).catch(() => null),
       ]);
       if (!active) return;
 
@@ -212,6 +307,20 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       }
       if (storedDocPhone && storedDocPhone.trim()) {
         setDoctorPhone(storedDocPhone.trim());
+      }
+      if (storedSosRaw) {
+        try {
+          const parsedSos = JSON.parse(storedSosRaw) as {
+            active?: boolean;
+            receipt?: SosTriggerReceipt | null;
+          };
+          if (parsedSos.active) {
+            setSosTriggered(true);
+            setSosReceipt(parsedSos.receipt || null);
+          }
+        } catch {
+          // ignore malformed stored SOS state
+        }
       }
       if (storedSessionRaw) {
         try {
@@ -310,6 +419,8 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
     [patients, selectedPatientId]
   );
 
+  const isEmergencyLocked = sosTriggered || Boolean(selectedPatient?.dosage_locked);
+
   const value = useMemo<NurseContextValue>(
     () => ({
       hydrated,
@@ -328,6 +439,9 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       apiError,
       patientPickerOpen,
       settingsOpen,
+      sosTriggered,
+      sosReceipt,
+      isEmergencyLocked,
       setPatientPickerOpen,
       setSettingsOpen,
       signIn,
@@ -339,6 +453,9 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       saveApiUrlWithoutTest,
       resetApiUrl,
       updateDoctorContact,
+      activateSosLock,
+      markPatientDosageLocked,
+      unlockEmergencyLock,
     }),
     [
       hydrated,
@@ -356,6 +473,9 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       apiError,
       patientPickerOpen,
       settingsOpen,
+      sosTriggered,
+      sosReceipt,
+      isEmergencyLocked,
       signIn,
       signOut,
       selectPatient,
@@ -365,6 +485,9 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       saveApiUrlWithoutTest,
       resetApiUrl,
       updateDoctorContact,
+      activateSosLock,
+      markPatientDosageLocked,
+      unlockEmergencyLock,
     ]
   );
 

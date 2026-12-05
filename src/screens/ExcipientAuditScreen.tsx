@@ -31,6 +31,7 @@ import {
 } from "lucide-react-native";
 import { curaApi, CuraApiError } from "../api/client";
 import { PatientContextStrip } from "../components/PatientContextStrip";
+import { SosLockedOverlay } from "../components/SosLockedOverlay";
 import { useNurse } from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
 import { CuraColors, RADII } from "../theme/tokens";
@@ -62,7 +63,13 @@ function getCategoryStyle(category: ExcipientCategory | string, colors: CuraColo
 
 export function ExcipientAuditScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const { selectedPatient, refreshKey, notifyDataMutated, refreshPatients } = useNurse();
+  const {
+    selectedPatient,
+    refreshKey,
+    isEmergencyLocked,
+    notifyDataMutated,
+    refreshPatients,
+  } = useNurse();
   const patientId = selectedPatient?.id || "";
 
   const [profile, setProfile] = useState<ExcipientProfileResponse | null>(null);
@@ -326,6 +333,10 @@ export function ExcipientAuditScreen({ navigation }: Props) {
     } finally {
       setRemovingId("");
     }
+  }
+
+  if (isEmergencyLocked) {
+    return <SosLockedOverlay onOpenSOS={() => navigation.navigate("SOS")} />;
   }
 
   if (!selectedPatient) {

@@ -20,6 +20,7 @@ import {
 } from "lucide-react-native";
 import { curaApi } from "../api/client";
 import { PatientContextStrip } from "../components/PatientContextStrip";
+import { SosLockedOverlay } from "../components/SosLockedOverlay";
 import { useNurse } from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
 import { RADII } from "../theme/tokens";
@@ -35,8 +36,14 @@ const SHIFT_PRESETS = ["Morning (08:00-16:00)", "Evening (16:00-22:00)", "Night 
 
 export function HandoffTimelineScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
-  const { selectedPatient, activeNurse, refreshKey, notifyDataMutated, refreshPatients } =
-    useNurse();
+  const {
+    selectedPatient,
+    activeNurse,
+    refreshKey,
+    isEmergencyLocked,
+    notifyDataMutated,
+    refreshPatients,
+  } = useNurse();
   const patientId = selectedPatient?.id || "";
   const nurseAssisted = Boolean(selectedPatient?.nurse_assisted_mode);
 
@@ -145,6 +152,10 @@ export function HandoffTimelineScreen({ navigation, route }: Props) {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (isEmergencyLocked) {
+    return <SosLockedOverlay onOpenSOS={() => navigation.navigate("SOS")} />;
   }
 
   if (!selectedPatient) {

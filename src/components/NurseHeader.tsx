@@ -26,6 +26,8 @@ export function NurseHeader() {
     patientsLoading,
     apiError,
     health,
+    sosTriggered,
+    isEmergencyLocked,
     setPatientPickerOpen,
     setSettingsOpen,
     notifyDataMutated,
@@ -138,7 +140,7 @@ export function NurseHeader() {
             styles.patientSelector,
             {
               backgroundColor: colors.surface,
-              borderColor: selectedPatient?.dosage_locked ? colors.burnt : colors.border,
+              borderColor: isEmergencyLocked ? "#b91c1c" : colors.border,
             },
           ]}
         >
@@ -187,11 +189,13 @@ export function NurseHeader() {
         </Pressable>
       </View>
 
-      {selectedPatient?.dosage_locked && (
-        <View style={[styles.dosageLockBanner, { backgroundColor: colors.burnt }]}>
+      {isEmergencyLocked && (
+        <View style={[styles.dosageLockBanner, { backgroundColor: "#b91c1c" }]}>
           <Lock size={13} color={colors.white} />
           <Text style={[styles.dosageLockText, { color: colors.white }]} numberOfLines={1}>
-            LOCKED · {selectedPatient.doctor_name}
+            {sosTriggered
+              ? "SOS TRIGGERED · UNLOCK IN SOS ONLY"
+              : "DOSAGE LOCKED · UNLOCK IN SOS ONLY"}
           </Text>
         </View>
       )}

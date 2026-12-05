@@ -25,6 +25,7 @@ import {
   XCircle,
 } from "lucide-react-native";
 import { curaApi } from "../api/client";
+import { SosLockedOverlay } from "../components/SosLockedOverlay";
 import { useNurse } from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
 import { RADII } from "../theme/tokens";
@@ -45,8 +46,14 @@ type StatusTabId = (typeof STATUS_TABS)[number]["id"];
 
 export function CareRequestsScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const { activeNurse, refreshKey, selectPatient, notifyDataMutated, refreshPatients } =
-    useNurse();
+  const {
+    activeNurse,
+    refreshKey,
+    isEmergencyLocked,
+    selectPatient,
+    notifyDataMutated,
+    refreshPatients,
+  } = useNurse();
 
   const [allRequests, setAllRequests] = useState<NurseHireRequestRecord[]>([]);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
@@ -167,6 +174,10 @@ export function CareRequestsScreen({ navigation }: Props) {
     } else {
       navigation.navigate("Vitals");
     }
+  }
+
+  if (isEmergencyLocked) {
+    return <SosLockedOverlay onOpenSOS={() => navigation.navigate("SOS")} />;
   }
 
   return (

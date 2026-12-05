@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -15,31 +17,20 @@ import {
   Clock,
   Lock,
   PhoneCall,
-  RotateCcw,
   Send,
   ShieldAlert,
+  Unlock,
   XCircle,
 } from "lucide-react-native";
 import { curaApi } from "../api/client";
 import { SwipeToConfirmSOS } from "../components/SwipeToConfirmSOS";
-import { useNurse } from "../context/NurseContext";
+import {
+  SosActionOutcome,
+  SosTriggerReceipt,
+  useNurse,
+} from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
 import { RADII } from "../theme/tokens";
-
-interface ActionOutcome {
-  id: string;
-  label: string;
-  ok: boolean;
-  detail: string;
-}
-
-interface TriggerReceipt {
-  triggeredAt: string;
-  patientName: string;
-  doctorName: string;
-  callChannel: string;
-  outcomes: ActionOutcome[];
-}
 
 export function EmergencySOSScreen() {
   const { colors } = useTheme();
@@ -48,18 +39,24 @@ export function EmergencySOSScreen() {
     activeNurse,
     doctorTelegramUsername,
     doctorPhone,
+    sosTriggered,
+    isEmergencyLocked,
+    sosReceipt,
+    activateSosLock,
+    markPatientDosageLocked,
+    unlockEmergencyLock,
     notifyDataMutated,
     refreshPatients,
   } = useNurse();
 
   const [resolvedDoctorPhone, setResolvedDoctorPhone] = useState(doctorPhone);
   const [busy, setBusy] = useState(false);
-  const [receipt, setReceipt] = useState<TriggerReceipt | null>(null);
+  const [unlockBusy, setUnlockBusy] = useState(false);
+  const [unlockError, setUnlockError] = useState("");
   const [sliderResetKey, setSliderResetKey] = useState(0);
 
   const patientId = selectedPatient?.id || "";
 
-  // Resolve treating doctor's direct phone number for active patient if available
   const loadDoctorContact = useCallback(async () => {
     if (!patientId) {
       setResolvedDoctorPhone(doctorPhone);
@@ -78,8 +75,7 @@ export function EmergencySOSScreen() {
   }, [patientId, doctorPhone]);
 
   useEffect(() => {
-    setReceipt(null);
-    setSliderResetKey((k) => k + 1);
+    setUnlockError("");
     loadDoctorContact();
   }, [patientId, loadDoctorContact]);
 
@@ -123,12 +119,12 @@ export function EmergencySOSScreen() {
   async function handleConfirmSOS() {
     if (!selectedPatient || busy) return;
     setBusy(true);
+    setUnlockError("");
 
     const timestamp = new Date().toLocaleString();
     const nurseName = activeNurse?.name || "Visiting Nurse";
-    const outcomes: ActionOutcome[] = [];
+    const outcomes: SosActionOutcome[] = [];
 
-    // 1. Read latest vitals + danger thresholds for SOS context
     let latestVitalsSummary = "No prior vitals";
     let sosSys = 210;
     let sosDia = 125;
@@ -146,7 +142,10 @@ export function EmergencySOSScreen() {
         sosGlu = latest.fasting_glucose_mg_dl;
         sosSpo2 = latest.spo2_percent;
         sosStock = latest.med_stock_days_remaining;
-        sosSys = Math.min(300, Math.max(latest.systolic_bp, (danger?.max_systolic_bp ?? 180) + 5));
+        sosSys = Math.min(
+          300,
+          Math.max(latest.systolic_bp, (danger?.max_systolic_bp ?? 180) + 5)
+        );
       } else if (danger) {
         sosSys = Math.min(300, danger.max_systolic_bp + 5);
         sosDia = Math.min(200, danger.max_diastolic_bp + 2);
@@ -155,12 +154,10 @@ export function EmergencySOSScreen() {
       // Proceed immediately with safe emergency defaults
     }
 
-    // 2. Simultaneously execute backend SOS actions + doctor Telegram/tel call
     const sosNote = `[EMERGENCY SOS] Triggered by ${nurseName} at ${timestamp}. Latest: ${latestVitalsSummary}.`;
 
     const lockAndTimelinePromise = curaApi
       .logVitals(selectedPatient.id, {
-        // Use nurse role when Nurse-Assisted Mode is active; fall back to caregiver in emergencies so 409 never blocks SOS lock
         logged_by_role: selectedPatient.nurse_assisted_mode ? "nurse" : "caregiver",
         logged_by_name: `${nurseName} [SOS]`,
         systolic_bp: sosSys,
@@ -197,7 +194,6 @@ export function EmergencySOSScreen() {
       callPromise,
     ]);
 
-    // Build explicit step-by-step confirmation outcomes
     if (lockResult.ok) {
       outcomes.push({
         id: "lock",
@@ -255,20 +251,56 @@ export function EmergencySOSScreen() {
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-    setReceipt({
+    const nextReceipt: SosTriggerReceipt = {
       triggeredAt: timestamp,
+      patientId: selectedPatient.id,
       patientName: selectedPatient.full_name,
       doctorName: selectedPatient.doctor_name,
       callChannel: callResult.channel,
       outcomes,
-    });
+    };
+
+    if (lockResult.ok && lockResult.res.dosage_locked) {
+      markPatientDosageLocked(selectedPatient.id, lockResult.res.dosage_lock_reason);
+    }
+
+    await activateSosLock(nextReceipt);
     setBusy(false);
     notifyDataMutated(selectedPatient.id);
   }
 
-  function handleResetAlarmView() {
-    setReceipt(null);
-    setSliderResetKey((k) => k + 1);
+  function confirmUnlock() {
+    if (!selectedPatient || unlockBusy) return;
+    const lockedLabel =
+      sosTriggered && sosReceipt && sosReceipt.patientId !== selectedPatient.id
+        ? `${sosReceipt.patientName} and ${selectedPatient.full_name}`
+        : selectedPatient.full_name;
+    Alert.alert(
+      "Unlock SOS & Dosage Lock",
+      `Confirm unlocking ${lockedLabel} and returning all screens to normal shift mode?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Unlock",
+          style: "destructive",
+          onPress: executeUnlock,
+        },
+      ]
+    );
+  }
+
+  async function executeUnlock() {
+    setUnlockBusy(true);
+    setUnlockError("");
+    try {
+      await unlockEmergencyLock();
+      setSliderResetKey((k) => k + 1);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (err) {
+      setUnlockError(err instanceof Error ? err.message : "Unlock failed");
+    } finally {
+      setUnlockBusy(false);
+    }
   }
 
   if (!selectedPatient) {
@@ -282,23 +314,29 @@ export function EmergencySOSScreen() {
     );
   }
 
+  const activeReceipt = sosTriggered ? sosReceipt : null;
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface }}
       contentContainerStyle={styles.container}
     >
       {/* Prominent High-Contrast Clinical Emergency Warning Banner */}
-      <View style={[styles.warningBanner, { backgroundColor: colors.danger }]}>
+      <View style={[styles.warningBanner, { backgroundColor: "#b91c1c" }]}>
         <View style={styles.warningHeader}>
           <AlertTriangle size={22} color={colors.white} />
           <Text style={[styles.warningTitle, { color: colors.white }]}>
-            {receipt ? "EMERGENCY SOS ACTIVATED" : "LIVE CLINICAL EMERGENCY TRIGGER"}
+            {isEmergencyLocked
+              ? "SOS TRIGGERED · ALL VIEWS LOCKED"
+              : "LIVE CLINICAL EMERGENCY TRIGGER"}
           </Text>
         </View>
         <Text style={[styles.warningSubtitle, { color: colors.white }]}>
-          {receipt
-            ? `Triggered at ${receipt.triggeredAt} for ${receipt.patientName}.`
-            : "Urgent clinical emergencies only. Swiping below executes live alerts, locks dosages, and initiates doctor contact immediately."}
+          {isEmergencyLocked
+            ? activeReceipt
+              ? `Triggered at ${activeReceipt.triggeredAt} for ${activeReceipt.patientName}. Unlock from this SOS page only.`
+              : `Safe clinical thresholds breached for ${selectedPatient.full_name}. All views and dosages are locked until cleared here.`
+            : "Urgent clinical emergencies only. Swiping below locks all views & dosages, fires live Telegram alerts, and calls the doctor."}
         </Text>
       </View>
 
@@ -322,82 +360,124 @@ export function EmergencySOSScreen() {
             style={[
               styles.lockPill,
               {
-                backgroundColor: selectedPatient.dosage_locked
-                  ? colors.danger
-                  : colors.safeSoft,
+                backgroundColor: isEmergencyLocked ? colors.danger : colors.safeSoft,
               },
             ]}
           >
             <Text
               style={[
                 styles.lockPillText,
-                {
-                  color: selectedPatient.dosage_locked ? colors.white : colors.safeText,
-                },
+                { color: isEmergencyLocked ? colors.white : colors.safeText },
               ]}
             >
-              {selectedPatient.dosage_locked ? "DOSAGE LOCKED" : "ACTIVE"}
+              {selectedPatient.dosage_locked
+                ? "DOSAGE LOCKED"
+                : isEmergencyLocked
+                ? "SOS LOCKED"
+                : "ACTIVE"}
             </Text>
           </View>
         </View>
 
         <Text style={[styles.targetMeta, { color: colors.muted }]}>
-          Doctor: <Text style={{ color: colors.ink, fontWeight: "700" }}>{selectedPatient.doctor_name}</Text>
+          Doctor:{" "}
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>
+            {selectedPatient.doctor_name}
+          </Text>
           {"  ·  "}
-          Caregiver: <Text style={{ color: colors.ink, fontWeight: "700" }}>{selectedPatient.caregiver_name}</Text>
+          Caregiver:{" "}
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>
+            {selectedPatient.caregiver_name}
+          </Text>
         </Text>
       </View>
 
-      {receipt ? (
-        /* Triggered Confirmation State */
+      {isEmergencyLocked ? (
+        /* Active Locked / Confirmation State — SOLE UNLOCK SURFACE IN APP */
         <View
           style={[
             styles.card,
             { backgroundColor: colors.card, borderColor: colors.dangerBorder },
           ]}
         >
-          <Text style={[styles.sectionTitle, { color: colors.ink }]}>
-            Emergency Actions Executed
-          </Text>
-
-          <View style={styles.outcomeList}>
-            {receipt.outcomes.map((item) => (
-              <View
-                key={item.id}
-                style={[
-                  styles.outcomeRow,
-                  {
-                    backgroundColor: item.ok ? colors.safeSoft : colors.dangerSoft,
-                    borderColor: item.ok ? colors.safeBorder : colors.dangerBorder,
-                  },
-                ]}
-              >
-                {item.ok ? (
-                  <CheckCircle2 size={18} color={colors.safe} style={{ marginTop: 1 }} />
-                ) : (
-                  <XCircle size={18} color={colors.danger} style={{ marginTop: 1 }} />
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      styles.outcomeLabel,
-                      { color: item.ok ? colors.safeText : colors.dangerText },
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.outcomeDetail,
-                      { color: item.ok ? colors.safeText : colors.dangerText },
-                    ]}
-                  >
-                    {item.detail}
-                  </Text>
-                </View>
+          {selectedPatient.dosage_locked && selectedPatient.dosage_lock_reason ? (
+            <View
+              style={[
+                styles.lockReasonBox,
+                { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
+              ]}
+            >
+              <Lock size={16} color={colors.danger} style={{ marginTop: 1 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.outcomeLabel, { color: colors.dangerText }]}>
+                  Dosage Safety Lock Active
+                </Text>
+                <Text style={[styles.outcomeDetail, { color: colors.dangerText }]}>
+                  {selectedPatient.dosage_lock_reason}
+                </Text>
               </View>
-            ))}
-          </View>
+            </View>
+          ) : null}
+
+          {activeReceipt && (
+            <>
+              <Text style={[styles.sectionTitle, { color: colors.ink }]}>
+                Emergency Actions Executed
+              </Text>
+
+              <View style={styles.outcomeList}>
+                {activeReceipt.outcomes.map((item) => (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.outcomeRow,
+                      {
+                        backgroundColor: item.ok ? colors.safeSoft : colors.dangerSoft,
+                        borderColor: item.ok ? colors.safeBorder : colors.dangerBorder,
+                      },
+                    ]}
+                  >
+                    {item.ok ? (
+                      <CheckCircle2 size={18} color={colors.safe} style={{ marginTop: 1 }} />
+                    ) : (
+                      <XCircle size={18} color={colors.danger} style={{ marginTop: 1 }} />
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.outcomeLabel,
+                          { color: item.ok ? colors.safeText : colors.dangerText },
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.outcomeDetail,
+                          { color: item.ok ? colors.safeText : colors.dangerText },
+                        ]}
+                      >
+                        {item.detail}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+
+          {Boolean(unlockError) && (
+            <View
+              style={[
+                styles.lockReasonBox,
+                { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
+              ]}
+            >
+              <Text style={[styles.outcomeDetail, { color: colors.dangerText }]}>
+                {unlockError}
+              </Text>
+            </View>
+          )}
 
           <Pressable
             onPress={launchDoctorCall}
@@ -405,20 +485,29 @@ export function EmergencySOSScreen() {
           >
             <PhoneCall size={16} color={colors.white} />
             <Text style={[styles.callAgainText, { color: colors.white }]}>
-              Call {receipt.doctorName} Again
+              Call {selectedPatient.doctor_name}
             </Text>
           </Pressable>
 
           <Pressable
-            onPress={handleResetAlarmView}
+            onPress={confirmUnlock}
+            disabled={unlockBusy}
             style={[
-              styles.resetBtn,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              styles.unlockBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.primary,
+                opacity: unlockBusy ? 0.6 : 1,
+              },
             ]}
           >
-            <RotateCcw size={15} color={colors.ink} />
-            <Text style={[styles.resetText, { color: colors.ink }]}>
-              Reset / Cancel Alarm View
+            {unlockBusy ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Unlock size={15} color={colors.primary} />
+            )}
+            <Text style={[styles.unlockText, { color: colors.primary }]}>
+              {unlockBusy ? "Unlocking..." : "Reset / Unlock All Views & Dosage"}
             </Text>
           </Pressable>
         </View>
@@ -446,8 +535,8 @@ export function EmergencySOSScreen() {
                   <Lock size={15} color={colors.danger} />
                 </View>
                 <Text style={[styles.actionText, { color: colors.ink }]}>
-                  Locks all pending medication dosages for{" "}
-                  <Text style={{ fontWeight: "700" }}>{selectedPatient.full_name}</Text>.
+                  Locks all pending medication dosages and locks all app views until
+                  cleared here.
                 </Text>
               </View>
 
@@ -480,8 +569,9 @@ export function EmergencySOSScreen() {
                   <PhoneCall size={15} color={colors.danger} />
                 </View>
                 <Text style={[styles.actionText, { color: colors.ink }]}>
-                  Opens Telegram (<Text style={{ fontWeight: "700" }}>@{doctorTelegramUsername}</Text>)
-                  to call the supervising doctor, with automatic phone dialler fallback (
+                  Opens Telegram (
+                  <Text style={{ fontWeight: "700" }}>@{doctorTelegramUsername}</Text>) to
+                  call the supervising doctor, with automatic phone dialler fallback (
                   <Text style={{ fontWeight: "700" }}>{resolvedDoctorPhone}</Text>).
                 </Text>
               </View>
@@ -600,6 +690,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
   },
+  lockReasonBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 9,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    padding: 11,
+  },
   actionList: {
     gap: 8,
   },
@@ -660,17 +758,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
   },
-  resetBtn: {
+  unlockBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: RADII.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
-  resetText: {
+  unlockText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "800",
   },
 });

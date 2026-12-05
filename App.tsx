@@ -30,7 +30,7 @@ const Tab = createBottomTabNavigator<NurseTabParamList>();
 function NurseShell() {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const { hydrated, activeNurse, pendingNurseRequests } = useNurse();
+  const { hydrated, activeNurse, pendingNurseRequests, isEmergencyLocked } = useNurse();
   const [splashDone, setSplashDone] = useState(false);
 
   const navTheme = {
@@ -135,6 +135,13 @@ function NurseShell() {
                   options={{
                     tabBarLabel: "SOS",
                     tabBarActiveTintColor: colors.danger,
+                    tabBarBadge: isEmergencyLocked ? "!" : undefined,
+                    tabBarBadgeStyle: {
+                      backgroundColor: colors.danger,
+                      color: colors.white,
+                      fontSize: 10,
+                      fontWeight: "900",
+                    },
                     tabBarIcon: ({ focused, size }) => (
                       <ShieldAlert
                         size={size - 2}
