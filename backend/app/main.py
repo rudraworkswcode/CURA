@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db import get_store
 from app.routers import excipients, marketplace, nurse_hiring, patients, refills, telegram, timeline, vitals
 from app.schemas import HealthResponse
+from app.services.telegram_service import is_telegram_live_enabled
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -102,7 +103,7 @@ def health_check() -> HealthResponse:
         status="ok",
         service="cura-api",
         supabase_connected=store.use_supabase,
-        telegram_mode="live" if settings.telegram_live_enabled else "simulated_offline",
+        telegram_mode="live" if is_telegram_live_enabled() else "simulated_offline",
     )
 
 

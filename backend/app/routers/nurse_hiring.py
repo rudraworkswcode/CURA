@@ -20,6 +20,7 @@ from app.services.nurse_hiring_service import (
     list_hire_requests,
     update_hire_request_status,
 )
+from app.services.telegram_service import broadcast_live_profile_ping
 
 router = APIRouter(prefix="/nurse-hiring", tags=["Bengaluru Nurse Hiring Platform"])
 
@@ -52,7 +53,7 @@ def get_nurse_hire_requests(
 
 
 @router.post("/requests", response_model=NurseHireRequestRecord, status_code=201)
-def create_nurse_hire_request(
+async def create_nurse_hire_request(
     body: NurseHireRequestCreate,
     store: CuraStore = Depends(get_store),
 ) -> NurseHireRequestRecord:
@@ -84,6 +85,29 @@ def create_nurse_hire_request(
         start_date=body.start_date,
         care_notes=body.care_notes,
         treating_doctors=[d.model_dump() for d in body.treating_doctors],
+    )
+    await broadcast_live_profile_ping(
+        store,
+        patient=patient,
+        actor_role="caregiver",
+        title=f"New Nurse Request: {nurse['name']} ({clinic['name']})",
+        message_text=(
+            f"[CURA NEW BENGALURU NURSE REQUEST]\n"
+            f"Patient: {patient['full_name']} ({patient['city']})\n"
+            f"Caregiver: {body.caregiver_name}\n"
+            f"Clinic: {clinic['name']} ({body.locality}, Bengaluru)\n"
+            f"Nurse: {nurse['name']} · {body.shift_type} · Starts {body.start_date}\n"
+            f"Rate: ₹{record['rate_inr']}/{record['rate_unit']}\n"
+            f"Tap below to confirm or decline directly from Telegram:"
+        ),
+        reply_markup={
+            "inline_keyboard": [
+                [
+                    {"text": f"✅ Confirm {nurse['name'].split(',')[0]}", "callback_data": f"confirm_req:{record['id']}"},
+                    {"text": "❌ Decline", "callback_data": f"decline_req:{record['id']}"},
+                ]
+            ]
+        },
     )
     return NurseHireRequestRecord(**record)
 
@@ -133,4 +157,19 @@ async def respond_to_nurse_hire_request(
         responder_name=body.responder_name,
         response_note=body.response_note,
     )
+    if body.status in ("declined", "cancelled"):
+        patient = store.get_one("patients", {"id": updated["patient_id"]})
+        if patient:
+            await broadcast_live_profile_ping(
+                store,
+                patient=patient,
+                actor_role=body.actor_role,
+                title=f"Nurse Request {body.status.title()} ({updated['clinic_name']})",
+                message_text=(
+                    f"[CURA NURSE REQUEST {body.status.upper()}]\n"
+                    f"Patient: {patient['full_name']}\n"
+                    f"Clinic: {updated['clinic_name']} · Nurse: {updated['nurse_name']}\n"
+                    f"Note: {updated.get('response_note') or 'Updated in CURA portal.'}"
+                ),
+            )
     return NurseHireRequestRecord(**updated)

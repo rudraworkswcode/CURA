@@ -12,7 +12,14 @@ ConflictSeverity = Literal["warning", "critical"]
 ConflictType = Literal["allergy", "chronic_condition", "polypharmacy_load", "nti_excipient_shift"]
 EvaluationStatus = Literal["normal", "adjust_per_scale", "danger_locked"]
 RecipientRole = Literal["doctor", "caregiver", "volunteer"]
-AlertType = Literal["excipient_conflict", "danger_vitals_lock", "drift_review", "refill_dispatch", "nurse_assignment"]
+AlertType = Literal[
+    "excipient_conflict",
+    "danger_vitals_lock",
+    "drift_review",
+    "refill_dispatch",
+    "nurse_assignment",
+    "live_sync",
+]
 DeliveryStatus = Literal["sent", "simulated_offline", "failed"]
 NurseHireStatus = Literal["pending", "confirmed", "declined", "cancelled"]
 

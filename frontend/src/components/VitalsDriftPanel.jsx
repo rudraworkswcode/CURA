@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Activity, Lock, ShieldCheck, TrendingUp, Unlock } from "lucide-react";
 import { curaApi } from "../api/client";
 
-export default function VitalsDriftPanel({ patient, actorRole, userRole = "caregiver", actorName, onDataMutated }) {
+export default function VitalsDriftPanel({ patient, actorRole, userRole = "caregiver", actorName, refreshKey = 0, onDataMutated }) {
   const effectiveUserRole = userRole || actorRole;
   const isNurseView = effectiveUserRole === "nurse";
   const [logRole, setLogRole] = useState(isNurseView ? "nurse" : "caregiver");
@@ -46,6 +46,12 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole = "careg
     setError("");
     loadVitals();
   }, [patient.id]);
+
+  useEffect(() => {
+    if (refreshKey > 0) {
+      loadVitals();
+    }
+  }, [refreshKey]);
 
   async function handleLogSubmit(e) {
     e.preventDefault();

@@ -17,6 +17,7 @@ from app.schemas import (
 )
 from app.services.drift_service import evaluate_and_queue_drift_review
 from app.services.sliding_scale_service import log_and_evaluate_vitals
+from app.services.telegram_service import broadcast_live_profile_ping
 
 router = APIRouter(prefix="/patients/{patient_id}", tags=["Vitals, Sliding-Scale & Drift"])
 
@@ -51,6 +52,22 @@ async def create_vitals_log(
 
     rule_row = _get_or_default_rules(store, patient)
     result = await log_and_evaluate_vitals(store, patient, rule_row, body.model_dump())
+    if not result["alerts_dispatched"]:
+        vlog = result["vitals_log"]
+        await broadcast_live_profile_ping(
+            store,
+            patient=patient,
+            actor_role=body.logged_by_role,
+            title=f"Vitals Logged: {body.systolic_bp}/{body.diastolic_bp} mmHg, {body.fasting_glucose_mg_dl} mg/dL",
+            message_text=(
+                f"[CURA VITALS SYNC — {body.logged_by_role.upper()}]\n"
+                f"Patient: {patient['full_name']}\n"
+                f"Logged By: {body.logged_by_name}\n"
+                f"BP: {body.systolic_bp}/{body.diastolic_bp} mmHg | Sugar: {body.fasting_glucose_mg_dl} mg/dL | "
+                f"SpO2: {body.spo2_percent}% | Stock: {body.med_stock_days_remaining}d\n"
+                f"Guidance: {vlog['dosage_instruction']}"
+            ),
+        )
     return VitalsLogCreateResponse(**result)
 
 
@@ -77,7 +94,7 @@ def list_vitals_logs(
 
 
 @router.put("/sliding-scale", response_model=SlidingScaleUpdateResponse)
-def update_sliding_scale(
+async def update_sliding_scale(
     patient_id: str,
     body: SlidingScaleUpdateRequest,
     store: CuraStore = Depends(get_store),
@@ -114,6 +131,17 @@ def update_sliding_scale(
                 "severity": "info",
                 "metadata": {"approved_by_doctor": body.approved_by_doctor},
             },
+        )
+        await broadcast_live_profile_ping(
+            store,
+            patient=patient,
+            actor_role="doctor",
+            title=f"Dosage Lock Cleared ({patient['full_name']})",
+            message_text=(
+                f"[CURA DOSAGE UNLOCKED]\n"
+                f"Patient: {patient['full_name']}\n"
+                f"Doctor: {body.approved_by_doctor} reviewed vitals and unlocked sliding-scale dosing."
+            ),
         )
 
     return SlidingScaleUpdateResponse(

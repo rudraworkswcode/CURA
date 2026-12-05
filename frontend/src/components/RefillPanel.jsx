@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { MapPin, Truck } from "lucide-react";
 import { curaApi } from "../api/client";
 
-export default function RefillPanel({ patient, onDataMutated }) {
+export default function RefillPanel({ patient, refreshKey = 0, onDataMutated }) {
   const [dispatches, setDispatches] = useState([]);
   const [medsText, setMedsText] = useState("");
   const [stockDays, setStockDays] = useState("");
@@ -20,7 +20,7 @@ export default function RefillPanel({ patient, onDataMutated }) {
 
   useEffect(() => {
     loadRefills();
-  }, [patient.id]);
+  }, [patient.id, refreshKey]);
 
   async function handleDispatch(e) {
     e.preventDefault();

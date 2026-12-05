@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ClipboardList, Clock } from "lucide-react";
 import { curaApi } from "../api/client";
 
-export default function TimelineHandoffPanel({ patient, view = "timeline", onDataMutated }) {
+export default function TimelineHandoffPanel({ patient, view = "timeline", refreshKey = 0, onDataMutated }) {
   const [events, setEvents] = useState([]);
   const [handoff, setHandoff] = useState(null);
   const [nurseName, setNurseName] = useState("");
@@ -29,7 +29,7 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", onDat
 
   useEffect(() => {
     load();
-  }, [patient.id, patient.nurse_assisted_mode, view]);
+  }, [patient.id, patient.nurse_assisted_mode, view, refreshKey]);
 
   async function handleHandoffSubmit(e) {
     e.preventDefault();

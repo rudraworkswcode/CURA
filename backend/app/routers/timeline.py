@@ -12,6 +12,7 @@ from app.schemas import (
     ShiftHandoffRecord,
     ShiftHandoffResponse,
 )
+from app.services.telegram_service import broadcast_live_profile_ping
 
 router = APIRouter(prefix="/patients/{patient_id}", tags=["Timeline & Shift Handoff"])
 
@@ -83,7 +84,7 @@ def get_shift_handoff(
 
 
 @router.post("/handoff", response_model=ShiftHandoffRecord, status_code=201)
-def create_shift_handoff(
+async def create_shift_handoff(
     patient_id: str,
     body: ShiftHandoffCreateRequest,
     store: CuraStore = Depends(get_store),
@@ -120,5 +121,18 @@ def create_shift_handoff(
             "severity": "info",
             "metadata": {"handoff_id": row["id"], "pending_tasks": body.pending_tasks},
         },
+    )
+    await broadcast_live_profile_ping(
+        store,
+        patient=patient,
+        actor_role="nurse",
+        title=f"Shift Handoff: {body.shift_label}",
+        message_text=(
+            f"[CURA SHIFT HANDOFF]\n"
+            f"Patient: {patient['full_name']}\n"
+            f"Nurse: {body.outgoing_nurse_name} ({body.shift_label})\n"
+            f"Notes: {body.handoff_notes}\n"
+            f"Pending Tasks: {', '.join(body.pending_tasks) or 'None'}"
+        ),
     )
     return ShiftHandoffRecord(**row)

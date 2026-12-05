@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ExternalLink,
   HeartHandshake,
@@ -6,10 +6,12 @@ import {
   LogOut,
   Moon,
   Plus,
+  Radio,
   Stethoscope,
   Sun,
   User,
   UserCheck,
+  X,
 } from "lucide-react";
 import { curaApi } from "./api/client";
 import AuthModal, { updateRegisteredProfile } from "./components/AuthModal";
@@ -89,6 +91,15 @@ export default function App() {
   const [pendingNurseRequests, setPendingNurseRequests] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [apiError, setApiError] = useState("");
+  const [liveBot, setLiveBot] = useState({
+    bot_username: "cura1bot",
+    bot_link: "https://t.me/cura1bot",
+    telegram_mode: "simulated_offline",
+    webhook_active: false,
+    connected_subscribers: 0,
+  });
+  const [liveToast, setLiveToast] = useState(null);
+  const lastSyncVersionRef = useRef(0);
 
   async function loadPatients(keepId = null, roleOverride = null, userPatientId = null) {
     try {
@@ -122,6 +133,45 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  // Real-time bidirectional sync with @cura1bot across Patient, Caregiver & Nurse profiles
+  useEffect(() => {
+    if (!authUser) return undefined;
+    let cancelled = false;
+
+    async function pollLiveFeed() {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        const feed = await curaApi.getTelegramLiveFeed(6);
+        if (cancelled) return;
+        setLiveBot({
+          bot_username: feed.bot_username || "cura1bot",
+          bot_link: feed.bot_link || "https://t.me/cura1bot",
+          telegram_mode: feed.telegram_mode || "simulated_offline",
+          webhook_active: Boolean(feed.webhook_active),
+          connected_subscribers: feed.connected_subscribers ?? 0,
+        });
+        const nextVersion = Number(feed.sync_version || 0);
+        if (lastSyncVersionRef.current > 0 && nextVersion > lastSyncVersionRef.current) {
+          loadPatients(selectedId || authUser?.patientId || null);
+          setRefreshKey((k) => k + 1);
+          if (feed.latest_update) {
+            setLiveToast(feed.latest_update);
+          }
+        }
+        lastSyncVersionRef.current = nextVersion;
+      } catch {
+        // ignore transient polling errors
+      }
+    }
+
+    pollLiveFeed();
+    const timer = window.setInterval(pollLiveFeed, 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [authUser?.role, selectedId]);
 
   const patient = patients.find((p) => p.id === selectedId) || null;
   const apiActorRole = authUser?.role === "nurse" ? "nurse" : "caregiver";
@@ -411,6 +461,31 @@ export default function App() {
               </button>
             )}
 
+            <a
+              href={liveBot.bot_link}
+              target="_blank"
+              rel="noreferrer"
+              title={`Open @${liveBot.bot_username} on Telegram (${liveBot.connected_subscribers} chat connected)`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-medium transition-colors ${
+                liveBot.telegram_mode === "live"
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                  : "border-tiffany/60 bg-tiffany-soft text-ink hover:bg-tiffany/30"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  liveBot.telegram_mode === "live" ? "bg-emerald-500 animate-pulse" : "bg-primary"
+                }`}
+              />
+              <Radio className="w-3 h-3" />
+              <span>@{liveBot.bot_username}</span>
+              {liveBot.connected_subscribers > 0 && (
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-600 text-white">
+                  {liveBot.connected_subscribers}
+                </span>
+              )}
+            </a>
+
             <button
               type="button"
               onClick={handleToggleTheme}
@@ -460,6 +535,40 @@ export default function App() {
         {apiError && (
           <div className="rounded-2xl border border-burnt/40 bg-burnt-soft p-4 text-sm text-burnt">
             {apiError}
+          </div>
+        )}
+
+        {liveToast && (
+          <div
+            role="status"
+            className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm flex items-center justify-between gap-3 ${
+              liveToast.severity === "critical"
+                ? "border-red-300 bg-red-50 text-red-900"
+                : "border-emerald-300 bg-emerald-50 text-emerald-900"
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 animate-pulse ${
+                  liveToast.severity === "critical" ? "bg-red-600" : "bg-emerald-600"
+                }`}
+              />
+              <div className="min-w-0">
+                <span className="font-semibold">
+                  {liveToast.source === "telegram_bot" ? `Live from @${liveBot.bot_username}: ` : "Live Sync: "}
+                  {liveToast.title}
+                </span>
+                {liveToast.summary && <span className="opacity-85"> — {liveToast.summary}</span>}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLiveToast(null)}
+              aria-label="Dismiss live notification"
+              className="p-1 rounded hover:bg-black/5 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
@@ -562,6 +671,7 @@ export default function App() {
               <ExcipientPanel
                 patient={patient}
                 actorRole={apiActorRole}
+                refreshKey={refreshKey}
                 onDataMutated={handleDataMutated}
               />
             )}
@@ -571,6 +681,7 @@ export default function App() {
                 actorRole={apiActorRole}
                 userRole={authUser.role}
                 actorName={authUser.name}
+                refreshKey={refreshKey}
                 onDataMutated={handleDataMutated}
               />
             )}
@@ -578,6 +689,7 @@ export default function App() {
               <TimelineHandoffPanel
                 patient={patient}
                 view="timeline"
+                refreshKey={refreshKey}
                 onDataMutated={handleDataMutated}
               />
             )}
@@ -585,14 +697,15 @@ export default function App() {
               <TimelineHandoffPanel
                 patient={patient}
                 view="handoff"
+                refreshKey={refreshKey}
                 onDataMutated={handleDataMutated}
               />
             )}
             {authUser.role === "caregiver" && activeTab === "refills" && (
-              <RefillPanel patient={patient} onDataMutated={handleDataMutated} />
+              <RefillPanel patient={patient} refreshKey={refreshKey} onDataMutated={handleDataMutated} />
             )}
             {authUser.role === "caregiver" && activeTab === "telegram" && (
-              <TelegramPreviewPanel refreshKey={refreshKey} />
+              <TelegramPreviewPanel patient={patient} authUser={authUser} refreshKey={refreshKey} />
             )}
           </>
         )}

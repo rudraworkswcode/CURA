@@ -12,6 +12,7 @@ from app.schemas import (
     PatientListResponse,
     PatientSummary,
 )
+from app.services.telegram_service import broadcast_live_profile_ping
 
 router = APIRouter(prefix="/patients", tags=["Patients & Care Mode"])
 
@@ -107,12 +108,12 @@ def get_patient(patient_id: str, store: CuraStore = Depends(get_store)) -> Patie
 
 
 @router.patch("/{patient_id}/care-mode", response_model=CareModeUpdateResponse)
-def update_care_mode(
+async def update_care_mode(
     patient_id: str,
     body: CareModeUpdateRequest,
     store: CuraStore = Depends(get_store),
 ) -> CareModeUpdateResponse:
-    require_patient(store, patient_id)
+    patient = require_patient(store, patient_id)
     store.update("patients", {"id": patient_id}, {"nurse_assisted_mode": body.nurse_assisted_mode})
     mode_label = "Nurse-Assisted Mode" if body.nurse_assisted_mode else "Caregiver-Led Mode"
     now = datetime.now(timezone.utc)
@@ -127,6 +128,17 @@ def update_care_mode(
             "severity": "info",
             "metadata": {"nurse_assisted_mode": body.nurse_assisted_mode},
         },
+    )
+    await broadcast_live_profile_ping(
+        store,
+        patient=patient,
+        actor_role=body.updated_by_role,
+        title=f"Care Plan Switched to {mode_label}",
+        message_text=(
+            f"[CURA CARE PLAN UPDATED]\n"
+            f"Patient: {patient['full_name']}\n"
+            f"Mode: {mode_label} (updated by {body.updated_by_role.title()})"
+        ),
     )
     return CareModeUpdateResponse(
         patient_id=patient_id,

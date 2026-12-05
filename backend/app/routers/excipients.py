@@ -25,6 +25,7 @@ from app.services.ocr_service import (
     extract_medications_from_image,
     resolve_image_mime_type,
 )
+from app.services.telegram_service import broadcast_live_profile_ping
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 
@@ -73,7 +74,7 @@ def get_patient_excipient_profile(
     "/patients/{patient_id}/excipients/prescriptions/{prescription_id}",
     response_model=ExcipientRemoveResponse,
 )
-def delete_patient_prescription(
+async def delete_patient_prescription(
     patient_id: str,
     prescription_id: str,
     store: CuraStore = Depends(get_store),
@@ -88,6 +89,20 @@ def delete_patient_prescription(
                 "error_code": "PRESCRIPTION_NOT_FOUND",
             },
         )
+    poly = updated["polypharmacy_load"]
+    await broadcast_live_profile_ping(
+        store,
+        patient=patient,
+        actor_role="caregiver",
+        title=f"Medication Removed: {updated['removed_brand_name']}",
+        message_text=(
+            f"[CURA REGIMEN UPDATED]\n"
+            f"Patient: {patient['full_name']}\n"
+            f"Removed: {updated['removed_brand_name']}\n"
+            f"Recalculated Load: Sodium {poly['daily_excipient_sodium_mg']}/{poly['daily_sodium_limit_mg']} mg | "
+            f"Sugars {poly['daily_excipient_sugar_mg']} mg | Active Alerts: {len(updated['unresolved_alerts'])}"
+        ),
+    )
     return ExcipientRemoveResponse(**updated)
 
 
@@ -107,6 +122,21 @@ async def analyze_manual_excipients(
         ocr_used=False,
         save_to_regimen=body.save_to_regimen,
     )
+    if not result["doctor_escalation_sent"] and result["analyzed_medications"]:
+        med = result["analyzed_medications"][0]
+        await broadcast_live_profile_ping(
+            store,
+            patient=patient,
+            actor_role=body.actor_role,
+            title=f"Medication Checked: {med['brand_name']}",
+            message_text=(
+                f"[CURA EXCIPIENT CHECK — CLEAR]\n"
+                f"Patient: {patient['full_name']}\n"
+                f"Checked By: {body.actor_role.title()}\n"
+                f"Medication: {med['brand_name']} ({med['active_salt']})\n"
+                f"Status: No allergy or chronic-condition excipient conflicts detected."
+            ),
+        )
     return ExcipientAnalyzeResponse(**result)
 
 
@@ -221,5 +251,19 @@ async def analyze_prescription_image(
     if unmatched_names:
         result["clinical_notice"] = (
             f"{result['clinical_notice']} Unrecognised OCR items skipped: {', '.join(unmatched_names)}."
+        )
+    if not result["doctor_escalation_sent"] and result["analyzed_medications"]:
+        brands_str = ", ".join(m["brand_name"] for m in result["analyzed_medications"])
+        await broadcast_live_profile_ping(
+            store,
+            patient=patient,
+            actor_role=actor_role,
+            title=f"OCR Scan Clear: {brands_str}",
+            message_text=(
+                f"[CURA OCR SCAN — CLEAR]\n"
+                f"Patient: {patient['full_name']}\n"
+                f"Extracted via Gemini Vision: {brands_str}\n"
+                f"Status: No allergy or chronic-condition excipient conflicts detected."
+            ),
         )
     return ExcipientAnalyzeResponse(**result)

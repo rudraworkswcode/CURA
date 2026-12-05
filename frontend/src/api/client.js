@@ -118,6 +118,17 @@ export const curaApi = {
   clearTelegramPreview: () =>
     request("/telegram/preview", { method: "DELETE" }),
 
+  getTelegramBotStatus: () => request("/telegram/bot-status"),
+
+  getTelegramLiveFeed: (limit = 12) => request(`/telegram/live-feed?limit=${limit}`),
+
+  sendTelegramPing: (payload) =>
+    request("/telegram/ping", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
   listBengaluruClinics: ({ q = "", specialization = "", shiftType = "", locality = "" } = {}) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);

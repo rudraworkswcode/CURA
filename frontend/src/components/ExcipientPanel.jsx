@@ -25,7 +25,7 @@ const CATEGORY_BADGE = {
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 const ALLOWED_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
 
-export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
+export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onDataMutated }) {
   const [profile, setProfile] = useState(null);
   const [catalog, setCatalog] = useState([]);
   const [mode, setMode] = useState("manual");
@@ -68,6 +68,12 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
     setSelectedFile(null);
     loadProfile();
   }, [patient.id]);
+
+  useEffect(() => {
+    if (refreshKey > 0) {
+      loadProfile();
+    }
+  }, [refreshKey]);
 
   useEffect(() => {
     if (!selectedFile) {

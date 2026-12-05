@@ -370,6 +370,7 @@ def _build_seed_tables() -> dict[str, list[dict[str, Any]]]:
         ],
         "refill_dispatches": [],
         "telegram_messages": [],
+        "telegram_subscribers": [],
         "nurse_requests": [
             {
                 "id": "99991111-2222-2222-2222-222222222222",
