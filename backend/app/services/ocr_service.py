@@ -12,6 +12,14 @@ from app.config import get_settings
 
 BACKEND_ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
 
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEPRECATED_GEMINI_MODELS = {"gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.0-flash", "gemini-2.5-flash"}
+FALLBACK_GEMINI_MODELS: tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.6-flash",
+)
+
 ALLOWED_IMAGE_MIME_TYPES: dict[str, str] = {
     "image/jpeg": "image/jpeg",
     "image/jpg": "image/jpeg",
@@ -100,9 +108,12 @@ def _resolve_gemini_config() -> tuple[str, str]:
     if "GEMINI_MODEL" in os.environ:
         model = os.environ["GEMINI_MODEL"].strip()
     else:
-        model = (env_vals.get("GEMINI_MODEL") or settings.gemini_model or "gemini-2.5-flash").strip()
+        model = (env_vals.get("GEMINI_MODEL") or settings.gemini_model or DEFAULT_GEMINI_MODEL).strip()
 
-    return api_key, model or "gemini-2.5-flash"
+    if not model or model in DEPRECATED_GEMINI_MODELS:
+        model = DEFAULT_GEMINI_MODEL
+
+    return api_key, model
 
 
 def _parse_doses_per_day(raw_value: Any) -> int:
@@ -190,18 +201,34 @@ def _call_gemini_vision(
     from google.genai import types
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model=model,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-            OCR_EXTRACTION_PROMPT,
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.0,
-        ),
-    )
-    return (response.text or "[]").strip()
+    candidates: list[str] = []
+    for candidate in (model, *FALLBACK_GEMINI_MODELS):
+        if candidate and candidate not in candidates:
+            candidates.append(candidate)
+
+    last_exc: Exception | None = None
+    for candidate_model in candidates:
+        try:
+            response = client.models.generate_content(
+                model=candidate_model,
+                contents=[
+                    types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                    OCR_EXTRACTION_PROMPT,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                ),
+            )
+            return (response.text or "[]").strip()
+        except Exception as exc:
+            last_exc = exc
+            err_text = str(exc).upper()
+            if "404" in err_text or "NOT_FOUND" in err_text or "NO LONGER AVAILABLE" in err_text:
+                continue
+            raise
+
+    assert last_exc is not None
+    raise last_exc
 
 
 def extract_medications_from_image(
