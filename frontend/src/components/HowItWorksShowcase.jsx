@@ -88,15 +88,20 @@ export default function HowItWorksShowcase() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-[11px] uppercase tracking-[0.16em] text-[#C86D4B] font-semibold">
-            Clinical Workflow
+            How it works
           </div>
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mt-1">
-            Structured elder care, from prescription to handoff.
+          <h2
+            className="text-3xl sm:text-4xl font-normal tracking-tight text-ink mt-1"
+            style={{ fontFamily: "'Instrument Serif', Georgia, 'Times New Roman', serif" }}
+          >
+            Four steps to <span className="italic text-primary">safer care.</span>
           </h2>
         </div>
-        <p className="text-xs sm:text-sm text-muted max-w-sm">
-          Select any stage to preview how CURA verifies formulations, enforces physician-set
-          thresholds, and coordinates nursing care.
+        <p
+          className="text-xs sm:text-sm text-muted max-w-sm"
+          style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+        >
+          Click any step to see how CURA keeps daily medicines, vitals, and nursing care on track.
         </p>
       </div>
 
