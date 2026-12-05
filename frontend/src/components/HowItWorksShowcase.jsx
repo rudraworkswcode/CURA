@@ -1,14 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Activity,
+  BellRing,
   Check,
   CheckCircle2,
   ClipboardCheck,
   FileScan,
   FlaskConical,
   Lock,
+  Pause,
+  Play,
   Send,
   ShieldAlert,
+  Stethoscope,
+  UserCheck,
 } from "lucide-react";
 
 const STEPS = [
@@ -17,73 +22,56 @@ const STEPS = [
     title: "Scan any prescription",
     summary:
       "Upload a prescription photo or enter a medicine name to record daily doses in seconds.",
+    stages: ["Capture photo", "Detect medicines", "Map ingredients"],
   },
   {
     id: "02",
     title: "Check hidden ingredients",
     summary:
       "Spot inactive fillers like sodium, lactose, or dyes early and alert your doctor before changing brands.",
+    stages: ["Split fillers", "Flag conflicts", "Alert doctor"],
   },
   {
     id: "03",
     title: "Log vitals every day",
     summary:
       "Track blood pressure, blood sugar, and oxygen safely using doctor-set limits instead of guesswork.",
+    stages: ["Log reading", "Check limits", "Notify team"],
   },
   {
     id: "04",
     title: "Share care with your nurse",
     summary:
       "Book a visiting nurse when needed and keep family caregivers synced with clear shift handoffs.",
+    stages: ["Book nurse", "Nurse confirms", "Sync handoff"],
   },
 ];
 
-const EXCIPIENT_TAGS = [
-  {
-    name: "Lactose Monohydrate",
-    category: "Allergen",
-    flag: "alert",
-    note: "Matches patient lactose sensitivity — flagged for doctor review.",
-  },
-  {
-    name: "Sodium Starch Glycolate",
-    category: "Sodium · 18 mg",
-    flag: "alert",
-    note: "Contributes to cumulative daily excipient sodium load.",
-  },
-  {
-    name: "Tartrazine (Yellow 5)",
-    category: "Synthetic Dye",
-    flag: "alert",
-    note: "Common tablet dye linked to allergy sensitivity in older adults.",
-  },
-  {
-    name: "Microcrystalline Cellulose",
-    category: "Binder",
-    flag: "safe",
-    note: "Inert plant-derived binder with no metabolic or allergy load.",
-  },
+const EXCIPIENT_CHIPS = [
+  { name: "Lactose", tag: "Allergy", alert: true },
+  { name: "Sodium (18mg)", tag: "BP Load", alert: true },
+  { name: "Tartrazine Dye", tag: "Allergy", alert: true },
+  { name: "Cellulose", tag: "Safe Binder", alert: false },
 ];
 
 export default function HowItWorksShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
-
-  // Step 01 interactive state
-  const [ocrVerified, setOcrVerified] = useState(false);
-
-  // Step 02 interactive state
-  const [selectedExcipient, setSelectedExcipient] = useState(EXCIPIENT_TAGS[0]);
-  const [swapHint, setSwapHint] = useState(false);
-
-  // Step 03 interactive state
-  const [systolicBp, setSystolicBp] = useState(128);
-  const isDangerBp = systolicBp >= 180;
-  const isElevatedBp = systolicBp >= 140 && systolicBp < 180;
-
-  // Step 04 interactive state
-  const [careMode, setCareMode] = useState("nurse"); // "caregiver" | "nurse"
+  const [beat, setBeat] = useState(0); // 0 -> 1 -> 2 looping per step
+  const [playing, setPlaying] = useState(true);
 
   const activeStep = STEPS[activeIndex];
+
+  useEffect(() => {
+    setBeat(0);
+  }, [activeIndex]);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const timer = window.setInterval(() => {
+      setBeat((prev) => (prev + 1) % 3);
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, [playing, activeIndex]);
 
   function handleTabKeyDown(e, index) {
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
@@ -107,13 +95,12 @@ export default function HowItWorksShowcase() {
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-muted max-w-sm">
-          Click any step below to preview how CURA keeps daily medicines and vitals clear and
-          doctor-guided.
+          Select any step to watch how CURA guides daily medicines, vitals, and nurse handoffs.
         </p>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Part 1: Interactive Step Selector */}
+        {/* Step Selector */}
         <div
           role="tablist"
           aria-label="CURA clinical workflow steps"
@@ -137,7 +124,6 @@ export default function HowItWorksShowcase() {
                   isActive ? "bg-card/80" : "hover:bg-card/45"
                 }`}
               >
-                {/* Animated active left indicator */}
                 <span
                   aria-hidden="true"
                   className={`absolute left-0 top-0 bottom-0 w-[2.5px] bg-[#C86D4B] transition-all duration-300 ease-out origin-top ${
@@ -184,354 +170,374 @@ export default function HowItWorksShowcase() {
           })}
         </div>
 
-        {/* Part 2: Minimalist Interactive Micro-Preview Panel */}
+        {/* Animated Step Walkthrough Panel */}
         <div
           id={`how-panel-${activeStep.id}`}
           role="tabpanel"
           aria-labelledby={`how-tab-${activeStep.id}`}
-          className="lg:col-span-7 rounded-2xl border border-border bg-card p-5 sm:p-6 transition-all duration-300 ease-out"
+          className="lg:col-span-7 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-5"
         >
-          {/* Preview Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-border">
+          {/* Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border">
             <div className="flex items-center gap-2 text-xs font-medium text-muted">
               <span className="font-mono text-[#C86D4B] font-semibold">STEP {activeStep.id}</span>
               <span>·</span>
-              <span className="text-ink font-medium">{activeStep.title}</span>
+              <span className="text-ink font-semibold">{activeStep.title}</span>
             </div>
-            <span className="font-mono text-[11px] text-muted bg-surface border border-border rounded-full px-2.5 py-0.5">
-              Interactive Preview
-            </span>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#2F7A6D] bg-[#2F7A6D]/10 border border-[#2F7A6D]/25 rounded-full px-2.5 py-0.5">
+                <span className={`w-1.5 h-1.5 rounded-full bg-[#2F7A6D] ${playing ? "animate-ping" : ""}`} />
+                Animated Flow
+              </span>
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                aria-label={playing ? "Pause step animation" : "Play step animation"}
+                className="w-7 h-7 rounded-full border border-border bg-surface flex items-center justify-center text-muted hover:text-ink transition-colors"
+              >
+                {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              </button>
+            </div>
           </div>
 
-          {/* Step 01 Preview: Prescription OCR Bounding Box */}
+          {/* Step 01 Animation: Photo Scan -> Detect -> Map Ingredients */}
           {activeIndex === 0 && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-border bg-surface/65 p-4 space-y-3">
+              <div className="relative rounded-xl border border-border bg-surface/65 p-4 space-y-3 overflow-hidden">
+                {/* Animated scan beam during beat 0 */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 h-10 bg-gradient-to-b from-transparent via-[#0ABAB5]/25 to-transparent transition-all duration-700 ${
+                    beat === 0 ? "top-6 opacity-100" : beat === 1 ? "top-28 opacity-75" : "top-40 opacity-0"
+                  }`}
+                />
+
                 <div className="flex items-center justify-between text-[11px] text-muted">
                   <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                    <FileScan className="w-3.5 h-3.5 text-[#2F7A6D]" strokeWidth={1.5} />
-                    prescription_strip_scan.jpg
+                    <FileScan className="w-3.5 h-3.5 text-[#0ABAB5]" strokeWidth={1.75} />
+                    prescription_photo.jpg
                   </span>
-                  <span className="font-mono">Gemini Vision OCR</span>
+                  <span className="font-mono text-[#2F7A6D]">
+                    {beat === 0 ? "Scanning photo..." : beat === 1 ? "Extracting names..." : "Mapped & saved"}
+                  </span>
                 </div>
 
                 <div className="rounded-lg border border-border bg-card p-4 font-mono text-xs space-y-2.5">
-                  <div className="text-muted text-[11px]">Dr. Ananya Deshmukh · Synthetic Rx</div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-muted">1.</span>
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`relative rounded px-2 py-1 border transition-colors duration-200 ${
-                        ocrVerified
-                          ? "border-[#2F7A6D] bg-[#2F7A6D]/10 text-ink"
-                          : "border-[#C86D4B] bg-[#C86D4B]/10 text-ink"
+                      className={`rounded px-2.5 py-1 border transition-all duration-500 ${
+                        beat === 0
+                          ? "border-border bg-surface/60 text-muted"
+                          : beat === 1
+                          ? "border-[#C86D4B] bg-[#C86D4B]/10 text-ink scale-[1.01]"
+                          : "border-[#2F7A6D] bg-[#2F7A6D]/10 text-ink"
                       }`}
                     >
-                      Eltroxin 50mcg (Levothyroxine)
-                      <span
-                        className={`ml-2 text-[10px] font-semibold uppercase tracking-wide ${
-                          ocrVerified ? "text-[#2F7A6D]" : "text-[#C86D4B]"
-                        }`}
-                      >
-                        {ocrVerified ? "matched" : "detected"}
-                      </span>
+                      1. Eltroxin 50mcg (Levothyroxine)
                     </span>
-                    <span className="text-muted">· 1 tab daily</span>
+                    <span
+                      className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full transition-all duration-300 ${
+                        beat === 0
+                          ? "opacity-30 bg-surface text-muted"
+                          : beat === 1
+                          ? "opacity-100 bg-[#C86D4B]/15 text-[#C86D4B]"
+                          : "opacity-100 bg-[#2F7A6D]/15 text-[#2F7A6D]"
+                      }`}
+                    >
+                      {beat === 0 ? "Queued" : beat === 1 ? "Detected" : "Matched"}
+                    </span>
                   </div>
-                  <div className="text-[11px] text-muted">
-                    2. Telma 40 (Telmisartan 40 mg) · 1 tab morning
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded px-2.5 py-1 border transition-all duration-500 ${
+                        beat === 2
+                          ? "border-[#2F7A6D] bg-[#2F7A6D]/10 text-ink"
+                          : beat === 1
+                          ? "border-[#C86D4B]/60 bg-[#C86D4B]/5 text-ink"
+                          : "border-border bg-surface/60 text-muted"
+                      }`}
+                    >
+                      2. Telma 40 (Telmisartan)
+                    </span>
+                    <span
+                      className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full transition-all duration-300 ${
+                        beat === 0
+                          ? "opacity-30 bg-surface text-muted"
+                          : beat === 1
+                          ? "opacity-100 bg-[#C86D4B]/15 text-[#C86D4B]"
+                          : "opacity-100 bg-[#2F7A6D]/15 text-[#2F7A6D]"
+                      }`}
+                    >
+                      {beat === 0 ? "Queued" : beat === 1 ? "Detected" : "Matched"}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-muted">
-                  {ocrVerified
-                    ? "Matched 4 inactive ingredients cleanly against safety records."
-                    : "Click to cross-check this medicine's inactive ingredients."}
+              <div className="rounded-xl border border-border bg-surface/40 px-4 py-2.5 flex items-center justify-between text-xs">
+                <span className="text-muted">
+                  {beat === 0 && "Step 1: Upload or snap a prescription photo."}
+                  {beat === 1 && "Step 2: CURA reads only medicine names (no AI dosing)."}
+                  {beat === 2 && "Step 3: Inactive ingredients are mapped automatically."}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setOcrVerified((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors duration-200 ${
-                    ocrVerified
-                      ? "border-[#2F7A6D]/40 bg-[#2F7A6D]/10 text-[#2F7A6D]"
-                      : "border-border bg-surface text-ink hover:border-[#2F7A6D]"
-                  }`}
-                >
-                  {ocrVerified ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      Ingredients verified
-                    </>
-                  ) : (
-                    <>
-                      <FileScan className="w-3.5 h-3.5 text-[#C86D4B]" strokeWidth={1.75} />
-                      Check ingredients
-                    </>
-                  )}
-                </button>
+                {beat === 2 && <CheckCircle2 className="w-4 h-4 text-[#2F7A6D] shrink-0" />}
               </div>
             </div>
           )}
 
-          {/* Step 02 Preview: Active Salt vs Inactive Excipients + Locked Auto-Swap */}
+          {/* Step 02 Animation: Split Inactive Fillers -> Flag Conflicts -> Alert Doctor */}
           {activeIndex === 1 && (
             <div className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-border bg-surface/60 p-3.5">
+                <div
+                  className={`rounded-xl border p-3.5 transition-all duration-500 ${
+                    beat === 0 ? "border-[#2F7A6D] bg-[#2F7A6D]/8" : "border-border bg-surface/60"
+                  }`}
+                >
                   <div className="text-[11px] font-mono uppercase tracking-wider text-[#2F7A6D]">
-                    Active Salt
+                    Active Medicine
                   </div>
-                  <div className="text-sm font-semibold text-ink mt-1">Levothyroxine Sodium</div>
-                  <div className="text-xs text-muted mt-0.5">50 mcg · Narrow Therapeutic Index</div>
+                  <div className="text-sm font-semibold text-ink mt-1">Levothyroxine 50 mcg</div>
+                  <div className="text-xs text-muted mt-0.5">Never auto-swapped by CURA</div>
                 </div>
 
-                <div className="rounded-xl border border-[#C86D4B]/35 bg-[#C86D4B]/5 p-3.5">
+                <div
+                  className={`rounded-xl border p-3.5 transition-all duration-500 ${
+                    beat === 2
+                      ? "border-[#C86D4B] bg-[#C86D4B]/10"
+                      : "border-[#C86D4B]/35 bg-[#C86D4B]/5"
+                  }`}
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-mono uppercase tracking-wider text-[#C86D4B]">
-                      Auto-Swap Disabled
+                      {beat === 2 ? "Doctor Alert Sent" : "Safety Guardrail"}
                     </span>
-                    <Lock className="w-3.5 h-3.5 text-[#C86D4B]" strokeWidth={1.75} />
+                    {beat === 2 ? (
+                      <Send className="w-3.5 h-3.5 text-[#C86D4B]" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-[#C86D4B]" />
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSwapHint((v) => !v)}
-                    aria-pressed={swapHint}
-                    className="mt-1.5 w-full flex items-center justify-between rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-ink hover:border-[#C86D4B]/60 transition-colors"
-                  >
-                    <span className="truncate font-medium">Locked: Escalate to Doctor via Telegram</span>
-                    <span className="ml-2 inline-flex h-4 w-7 items-center rounded-full bg-border p-0.5 shrink-0">
-                      <span className="h-3 w-3 rounded-full bg-muted" />
-                    </span>
-                  </button>
+                  <div className="text-xs font-medium text-ink mt-1.5">
+                    {beat === 2
+                      ? "Escalated to Dr. Ananya via Telegram"
+                      : "Auto-Swap Locked — Doctor Review Only"}
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="text-xs font-medium text-muted flex items-center gap-1.5">
-                  <FlaskConical className="w-3.5 h-3.5 text-[#2F7A6D]" strokeWidth={1.5} />
-                  Click an inactive excipient tag to inspect conflict check
+              <div className="rounded-xl border border-border bg-surface/60 p-4 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <FlaskConical className="w-3.5 h-3.5 text-[#2F7A6D]" />
+                  <span>Inactive Ingredients Extracted</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {EXCIPIENT_TAGS.map((tag) => {
-                    const active = selectedExcipient.name === tag.name;
-                    const isAlert = tag.flag === "alert";
+                <div className="flex flex-wrap gap-2">
+                  {EXCIPIENT_CHIPS.map((chip, idx) => {
+                    const highlighted = beat >= 1 && chip.alert;
                     return (
-                      <button
-                        key={tag.name}
-                        type="button"
-                        onClick={() => setSelectedExcipient(tag)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border transition-all duration-200 ${
-                          active
-                            ? isAlert
-                              ? "border-[#C86D4B] bg-[#C86D4B]/12 text-[#C86D4B]"
-                              : "border-[#2F7A6D] bg-[#2F7A6D]/12 text-[#2F7A6D]"
-                            : "border-border bg-surface text-muted hover:text-ink"
+                      <span
+                        key={chip.name}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border transition-all duration-500 ${
+                          highlighted
+                            ? "border-[#C86D4B] bg-[#C86D4B]/12 text-[#C86D4B] scale-[1.03]"
+                            : !chip.alert && beat >= 1
+                            ? "border-[#2F7A6D]/40 bg-[#2F7A6D]/10 text-[#2F7A6D]"
+                            : "border-border bg-card text-muted"
                         }`}
+                        style={{ transitionDelay: `${idx * 60}ms` }}
                       >
-                        <span>{tag.name}</span>
-                        <span className="font-mono text-[10px] opacity-75">{tag.category}</span>
-                      </button>
+                        {highlighted ? (
+                          <ShieldAlert className="w-3 h-3" />
+                        ) : (
+                          <Check className="w-3 h-3" />
+                        )}
+                        <span>{chip.name}</span>
+                        <span className="font-mono text-[10px] opacity-80">· {chip.tag}</span>
+                      </span>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-surface/65 p-3.5 flex items-start justify-between gap-3 text-xs">
-                <div className="flex items-start gap-2">
-                  {selectedExcipient.flag === "alert" ? (
-                    <ShieldAlert className="w-4 h-4 text-[#C86D4B] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4 text-[#2F7A6D] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  )}
-                  <div>
-                    <div className="font-semibold text-ink">{selectedExcipient.name}</div>
-                    <div className="text-muted mt-0.5">{selectedExcipient.note}</div>
-                  </div>
-                </div>
-                {swapHint && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#C86D4B] shrink-0">
-                    <Send className="w-3 h-3" /> Escalation only
-                  </span>
-                )}
+              <div className="rounded-xl border border-border bg-surface/40 px-4 py-2.5 text-xs text-muted">
+                {beat === 0 && "Step 1: Separates active salt from hidden tablet fillers."}
+                {beat === 1 && "Step 2: Flags lactose, sodium, and dyes against patient allergies."}
+                {beat === 2 && "Step 3: Alerts the supervising doctor before any brand change."}
               </div>
             </div>
           )}
 
-          {/* Step 03 Preview: Deterministic Vitals Slider & JSON Rule Badge */}
+          {/* Step 03 Animation: Log Reading -> Evaluate Fixed Rules -> Lock & Notify */}
           {activeIndex === 2 && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-ink">
-                  <Activity className="w-4 h-4 text-[#2F7A6D]" strokeWidth={1.5} />
-                  Daily BP &amp; Sugar Check
-                </div>
-                <div className="inline-flex rounded-full border border-border bg-surface p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setSystolicBp(128)}
-                    className={`px-3 py-1 rounded-full font-medium transition-colors ${
-                      !isDangerBp && !isElevatedBp
-                        ? "bg-card text-[#2F7A6D] border border-border/60"
-                        : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    Normal (128/80)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSystolicBp(186)}
-                    className={`px-3 py-1 rounded-full font-medium transition-colors ${
-                      isDangerBp
-                        ? "bg-card text-[#C86D4B] border border-border/60"
-                        : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    High Alert (186/114)
-                  </button>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-border bg-surface/60 p-4 space-y-3">
+              <div className="rounded-xl border border-border bg-surface/65 p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="cura-bp-slider" className="font-medium text-muted">
-                    Adjust Systolic BP
-                  </label>
-                  <span className="font-mono text-sm font-semibold text-ink">
-                    {systolicBp} / {isDangerBp ? 114 : isElevatedBp ? 92 : 80} mmHg · Glucose{" "}
-                    {isDangerBp ? 312 : isElevatedBp ? 168 : 114} mg/dL
+                  <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                    <Activity className="w-4 h-4 text-[#0ABAB5]" />
+                    Daily Vitals Check
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-all duration-500 ${
+                      beat === 0
+                        ? "border-[#2F7A6D]/40 bg-[#2F7A6D]/10 text-[#2F7A6D]"
+                        : beat === 1
+                        ? "border-amber-400 bg-amber-100 text-amber-900"
+                        : "border-[#C86D4B] bg-[#C86D4B]/15 text-[#C86D4B]"
+                    }`}
+                  >
+                    {beat === 0 ? "NORMAL · 128/80" : beat === 1 ? "WATCH · 154/92" : "ALERT · 186/114"}
                   </span>
                 </div>
-                <input
-                  id="cura-bp-slider"
-                  type="range"
-                  min={110}
-                  max={200}
-                  value={systolicBp}
-                  onChange={(e) => setSystolicBp(Number(e.target.value))}
-                  className="w-full accent-[#C86D4B] cursor-pointer"
-                />
-                <div className="flex justify-between font-mono text-[10px] text-muted">
-                  <span>110 mmHg</span>
-                  <span>Watch: 140</span>
-                  <span className="text-[#C86D4B]">Alert threshold: ≥ 180</span>
+
+                {/* Animated level bar */}
+                <div className="space-y-1.5">
+                  <div className="h-2.5 w-full rounded-full bg-border/60 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ${
+                        beat === 0
+                          ? "w-1/3 bg-[#0ABAB5]"
+                          : beat === 1
+                          ? "w-2/3 bg-amber-500"
+                          : "w-full bg-[#C86D4B]"
+                      }`}
+                    />
+                  </div>
+                  <div className="flex justify-between font-mono text-[10px] text-muted">
+                    <span>Normal (&lt;140)</span>
+                    <span>Watch (140–179)</span>
+                    <span className="text-[#C86D4B]">Doctor Alert (≥180)</span>
+                  </div>
                 </div>
               </div>
 
               <div
-                className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 transition-colors duration-200 ${
-                  isDangerBp
-                    ? "border-[#C86D4B]/45 bg-[#C86D4B]/8"
-                    : "border-[#2F7A6D]/35 bg-[#2F7A6D]/8"
+                className={`rounded-xl border p-4 flex items-center justify-between gap-3 transition-all duration-500 ${
+                  beat === 2
+                    ? "border-[#C86D4B] bg-[#C86D4B]/10"
+                    : "border-border bg-surface/60"
                 }`}
               >
-                <div className="space-y-0.5 text-xs">
-                  <div className="font-semibold text-ink">
-                    {isDangerBp
-                      ? "Alert limit crossed — pause and notify the doctor"
-                      : isElevatedBp
-                      ? "Slightly high — stay on schedule and recheck in 1 hr"
-                      : "Within doctor-approved baseline — continue normal schedule"}
-                  </div>
-                  <div className="text-muted">
-                    Checked against fixed doctor rules — never AI-guessed
+                <div className="flex items-center gap-2.5 text-xs">
+                  {beat === 2 ? (
+                    <BellRing className="w-4 h-4 text-[#C86D4B] shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 text-[#2F7A6D] shrink-0" />
+                  )}
+                  <div>
+                    <div className="font-semibold text-ink">
+                      {beat === 0 && "Within doctor-approved baseline"}
+                      {beat === 1 && "Elevated reading — recheck in 1 hour per rule"}
+                      {beat === 2 && "Danger limit crossed — dosage locked & doctor notified"}
+                    </div>
+                    <div className="text-muted mt-0.5">
+                      Checked deterministically against doctor-approved JSON thresholds
+                    </div>
                   </div>
                 </div>
-
-                <span
-                  className={`font-mono text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
-                    isDangerBp
-                      ? "border-[#C86D4B]/40 bg-card text-[#C86D4B]"
-                      : "border-[#2F7A6D]/35 bg-card text-[#2F7A6D]"
-                  }`}
-                >
-                  {isDangerBp ? "DOCTOR REVIEW" : isElevatedBp ? "WATCH" : "NORMAL"}
-                </span>
               </div>
             </div>
           )}
 
-          {/* Step 04 Preview: Care Mode Segmented Control + Shift Handoff + Refill Chip */}
+          {/* Step 04 Animation: Book Nurse -> Nurse Confirms -> Synced Handoff */}
           {activeIndex === 3 && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs font-medium text-muted flex items-center gap-1.5">
-                  <ClipboardCheck className="w-4 h-4 text-[#2F7A6D]" strokeWidth={1.5} />
-                  Care Plan Mode
-                </span>
-
-                <div
-                  role="radiogroup"
-                  aria-label="Care plan coordination mode"
-                  className="inline-flex rounded-full border border-border bg-surface p-0.5 text-xs"
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={careMode === "caregiver"}
-                    onClick={() => setCareMode("caregiver")}
-                    className={`px-3.5 py-1 rounded-full font-medium transition-all duration-200 ${
-                      careMode === "caregiver"
-                        ? "bg-card text-ink border border-border/70"
-                        : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    Caregiver-Led
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={careMode === "nurse"}
-                    onClick={() => setCareMode("nurse")}
-                    className={`px-3.5 py-1 rounded-full font-medium transition-all duration-200 ${
-                      careMode === "nurse"
-                        ? "bg-card text-[#2F7A6D] border border-border/70"
-                        : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    Nurse-Assisted
-                  </button>
-                </div>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                {[
+                  {
+                    title: "Caregiver Books",
+                    detail: "Morning Shift · 08:00",
+                    icon: UserCheck,
+                    active: beat >= 0,
+                  },
+                  {
+                    title: "Nurse Accepts",
+                    detail: "Nurse-Assisted ON",
+                    icon: Stethoscope,
+                    active: beat >= 1,
+                  },
+                  {
+                    title: "Handoff Synced",
+                    detail: "Timeline Updated",
+                    icon: ClipboardCheck,
+                    active: beat >= 2,
+                  },
+                ].map((card, i) => {
+                  const Icon = card.icon;
+                  const isCurrent = beat === i;
+                  return (
+                    <div
+                      key={card.title}
+                      className={`rounded-xl border p-3 transition-all duration-500 ${
+                        isCurrent
+                          ? "border-[#0ABAB5] bg-[#0ABAB5]/10 scale-[1.02]"
+                          : card.active
+                          ? "border-[#2F7A6D]/40 bg-surface/70"
+                          : "border-border bg-surface/40 opacity-55"
+                      }`}
+                    >
+                      <Icon
+                        className={`w-4 h-4 mb-1.5 ${
+                          card.active ? "text-[#0ABAB5]" : "text-muted"
+                        }`}
+                      />
+                      <div className="text-xs font-semibold text-ink">{card.title}</div>
+                      <div className="text-[11px] text-muted mt-0.5">{card.detail}</div>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="rounded-xl border border-border bg-surface/60 p-4 space-y-2.5 text-xs">
-                <div className="font-semibold text-ink">
-                  {careMode === "nurse"
-                    ? "Active Nurse Shift Handoff Checklist"
-                    : "Family Caregiver Daily Checklist"}
-                </div>
-                {(careMode === "nurse"
-                  ? [
-                      "Morning Levothyroxine given empty stomach (07:00)",
-                      "Post-lunch BP & fasting glucose logged by Nurse Kavita",
-                      "Evening nurse shift note synced for family review",
-                    ]
-                  : [
-                      "Morning doses confirmed by Priya Kulkarni",
-                      "Visiting nurse access paused (Caregiver-Led Mode)",
-                      "10-day vitals trend clear · Next check tomorrow 08:00",
-                    ]
-                ).map((task) => (
-                  <div key={task} className="flex items-center gap-2 text-muted">
-                    <span className="w-4 h-4 rounded-full bg-[#2F7A6D]/15 text-[#2F7A6D] flex items-center justify-center shrink-0">
-                      <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
-                    </span>
-                    <span>{task}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="inline-flex items-center gap-2 text-xs">
-                  <Send className="w-3.5 h-3.5 text-[#2F7A6D]" strokeWidth={1.75} />
-                  <span className="font-medium text-ink">Care Timeline &amp; Alerts:</span>
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-full border border-[#2F7A6D]/40 bg-[#2F7A6D]/10 text-[#2F7A6D]">
-                    {careMode === "nurse" ? "Nurse Handoff Synced" : "Caregiver Timeline Active"}
-                  </span>
-                </div>
+              <div className="rounded-xl border border-border bg-surface/65 p-4 space-y-2 text-xs">
+                {[
+                  "Morning doses verified & logged",
+                  "BP and glucose checked on shift arrival",
+                  "Shift handoff note shared with family caregiver",
+                ].map((item, idx) => {
+                  const done = beat >= idx;
+                  return (
+                    <div
+                      key={item}
+                      className={`flex items-center gap-2.5 transition-all duration-400 ${
+                        done ? "text-ink font-medium opacity-100" : "text-muted opacity-50"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300 ${
+                          done ? "bg-[#0ABAB5] text-white" : "bg-border text-muted"
+                        }`}
+                      >
+                        <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                      </span>
+                      <span>{item}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
+
+          {/* Bottom Stage Progress Pills */}
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            {activeStep.stages.map((label, idx) => {
+              const current = beat === idx;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setBeat(idx)}
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium border text-center transition-all duration-300 ${
+                    current
+                      ? "border-[#0ABAB5] bg-[#0ABAB5]/10 text-ink font-semibold"
+                      : "border-border bg-surface/50 text-muted hover:text-ink"
+                  }`}
+                >
+                  {idx + 1}. {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
