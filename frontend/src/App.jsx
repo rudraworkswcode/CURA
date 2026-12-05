@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { curaApi } from "./api/client";
 import AuthModal from "./components/AuthModal";
-import { CuraLeafMark } from "./components/CuraLogoMark";
+import { CuraWordmark } from "./components/CuraLogoMark";
 import ExcipientPanel from "./components/ExcipientPanel";
 import LandingPage from "./components/LandingPage";
 import RefillPanel from "./components/RefillPanel";
@@ -171,20 +171,15 @@ export default function App() {
   const nurseBlocked = authUser.role === "nurse" && patient && !patient.nurse_assisted_mode;
 
   return (
-    <div className="min-h-screen bg-surface text-ink">
+    <div className="min-h-screen bg-surface text-ink overflow-x-hidden">
       {/* Minimalist Workspace Header */}
       <header className="bg-card/85 backdrop-blur-md border-b border-border sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-tiffany-deep text-white flex items-center justify-center">
-              <CuraLeafMark className="w-4 h-4" stroke="currentColor" />
-            </div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-base font-semibold tracking-tight leading-none">cura</h1>
-              <span className="rounded-full border border-tiffany/60 bg-tiffany-soft px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                {ROLE_LABELS[authUser.role]} · {authUser.name}
-              </span>
-            </div>
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <CuraWordmark className="h-[20px] w-auto text-ink" />
+            <span className="rounded-full border border-tiffany/60 bg-tiffany-soft px-2.5 py-0.5 text-[11px] font-medium text-ink">
+              {ROLE_LABELS[authUser.role]} · {authUser.name}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
@@ -261,7 +256,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="max-w-6xl mx-auto px-5 py-7 space-y-6">
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 py-7 space-y-6">
         {apiError && (
           <div className="rounded-2xl border border-burnt/40 bg-burnt-soft p-4 text-sm text-burnt">
             {apiError}
