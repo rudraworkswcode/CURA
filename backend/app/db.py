@@ -370,6 +370,42 @@ def _build_seed_tables() -> dict[str, list[dict[str, Any]]]:
         ],
         "refill_dispatches": [],
         "telegram_messages": [],
+        "nurse_requests": [
+            {
+                "id": "99991111-2222-2222-2222-222222222222",
+                "patient_id": p2,
+                "patient_name": "Meenakshi Iyer",
+                "patient_city": "Bengaluru",
+                "patient_conditions": ["diabetes_t2", "hypertension"],
+                "patient_allergies": ["sulfites"],
+                "caregiver_name": "Arvind Iyer",
+                "clinic_id": "nightingales-bengaluru",
+                "clinic_name": "Nightingales Home Health Services",
+                "clinic_category": "HOME NURSING AGENCY",
+                "nurse_id": "nurse-anita-sharma",
+                "nurse_name": "Anita Sharma, RN",
+                "nurse_credentials": "7 yrs Geriatric & Diabetes Care",
+                "specialization": "Elderly Care",
+                "shift_type": "Scheduled Visiting Nurse",
+                "locality": "Koramangala",
+                "rate_inr": 700,
+                "rate_unit": "visit",
+                "start_date": "2026-12-06",
+                "care_notes": "Monitor morning BP & fasting glucose, verify sulfite-free formulations, and coordinate with Dr. Karthik Subramanian.",
+                "treating_doctors": [
+                    {
+                        "name": "Dr. Karthik Subramanian",
+                        "specialty": "Internal Medicine & Diabetology",
+                        "phone": "+91 98450 11223",
+                    }
+                ],
+                "status": "pending",
+                "response_note": None,
+                "responded_by": None,
+                "responded_at": None,
+                "created_at": _now_iso(0),
+            }
+        ],
     }
 
 

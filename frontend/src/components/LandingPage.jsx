@@ -19,21 +19,21 @@ const ROLE_CARDS = [
     role: "patient",
     title: "Patient",
     description:
-      "Follow your daily regimen with clarity—see hidden excipient alerts, personal vitals history, and refill status.",
+      "A calm, read-only daily overview of your medicines, assigned care team, recent vitals, and refill delivery status.",
     icon: User,
   },
   {
     role: "caregiver",
     title: "Caregiver",
     description:
-      "Manage prescriptions, toggle Visiting Nurse mode, monitor polypharmacy load, and coordinate Jan Aushadhi refills.",
+      "Hire verified Bengaluru visiting nurses, track confirmation status, audit hidden excipients, and dispatch Jan Aushadhi refills.",
     icon: HeartHandshake,
   },
   {
     role: "nurse",
     title: "Visiting Nurse",
     description:
-      "Log clinical vitals during home visits, verify excipient safety flags, and record structured shift handoffs.",
+      "Review and confirm incoming caregiver assignments, run clinical vitals & 10-day drift checks, and log shift handoffs.",
     icon: Stethoscope,
   },
 ];
