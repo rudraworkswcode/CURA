@@ -74,7 +74,6 @@ function readInitialSession() {
 
 export default function App() {
   const [authUser, setAuthUser] = useState(readInitialSession);
-  const [introSeen, setIntroSeen] = useState(() => Boolean(readInitialSession()));
   const [authModal, setAuthModal] = useState({
     open: false,
     mode: "login",
@@ -207,7 +206,6 @@ export default function App() {
   }
 
   function handleAuthenticate(user) {
-    setIntroSeen(true);
     setAuthUser(user);
     setAddingPatient(false);
     try {
@@ -328,8 +326,6 @@ export default function App() {
           onOpenAuth={handleOpenAuth}
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          skipInitialIntro={introSeen}
-          onIntroComplete={() => setIntroSeen(true)}
         />
         <AuthModal
           isOpen={authModal.open}

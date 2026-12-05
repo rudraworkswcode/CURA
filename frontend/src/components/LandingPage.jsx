@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
   HeartHandshake,
@@ -42,20 +42,14 @@ export default function LandingPage({
   onOpenAuth,
   theme,
   onToggleTheme,
-  skipInitialIntro = false,
-  onIntroComplete,
 }) {
   const [introStage, setIntroStage] = useState(() => {
-    if (skipInitialIntro) return "ready";
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     return prefersReduced ? "ready" : "intro";
   }); // "intro" | "opening" | "fading" | "ready"
-
-  const onIntroCompleteRef = useRef(onIntroComplete);
-  onIntroCompleteRef.current = onIntroComplete;
 
   useEffect(() => {
     if (introStage === "intro") {
@@ -69,7 +63,6 @@ export default function LandingPage({
     if (introStage === "fading") {
       const timer = window.setTimeout(() => {
         setIntroStage("ready");
-        onIntroCompleteRef.current?.();
       }, 450);
       return () => window.clearTimeout(timer);
     }
