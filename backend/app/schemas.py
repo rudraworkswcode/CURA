@@ -520,3 +520,83 @@ class NurseHireRequestRecord(BaseModel):
 
 class NurseHireRequestListResponse(BaseModel):
     requests: list[NurseHireRequestRecord]
+
+
+# --- Nursing Home & Visiting Nurse Marketplace ---
+
+BookingStatus = Literal["confirmed", "cancelled"]
+
+
+class MarketplaceNurseInfo(BaseModel):
+    id: str
+    nursing_home_id: str
+    full_name: str
+    qualification: str
+    experience_years: int
+    languages: list[str]
+    specialties: list[str]
+    shift_options: list[str]
+    rate_per_shift_inr: int
+    visit_rate_inr: int
+    rating: float
+    verified: bool = True
+    available_today: bool = True
+
+
+class NursingHomeListing(BaseModel):
+    id: str
+    name: str
+    city: str
+    locality: str
+    pincode: str
+    distance_km: float
+    accreditation: str
+    rating: float
+    review_count: int
+    established_year: int
+    response_sla: str
+    specialties: list[str]
+    highlights: list[str]
+    starting_rate_inr: int
+    supports_live_in: bool
+    nurses: list[MarketplaceNurseInfo]
+
+
+class NursingHomeListResponse(BaseModel):
+    nursing_homes: list[NursingHomeListing]
+
+
+class NurseBookingCreateRequest(BaseModel):
+    nursing_home_id: str = Field(min_length=1)
+    nurse_id: str = Field(min_length=1)
+    caregiver_name: str = Field(min_length=1)
+    shift_type: str = Field(min_length=2)
+    start_date: str = Field(min_length=4)
+    duration_days: int = Field(default=7, ge=1, le=90)
+    notes: str | None = None
+    enable_nurse_assisted_mode: bool = True
+
+
+class NurseBookingRecord(BaseModel):
+    id: str
+    patient_id: str
+    nursing_home_id: str
+    nursing_home_name: str
+    nursing_home_locality: str
+    nurse_id: str
+    nurse_name: str
+    nurse_qualification: str
+    caregiver_name: str
+    shift_type: str
+    start_date: str
+    duration_days: int
+    estimated_total_inr: int
+    notes: str | None = None
+    status: BookingStatus
+    nurse_assisted_mode_enabled: bool
+    created_at: datetime
+
+
+class NurseBookingListResponse(BaseModel):
+    patient_id: str
+    bookings: list[NurseBookingRecord]

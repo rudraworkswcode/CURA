@@ -336,10 +336,8 @@ def recalculate_regimen_alerts(
     """Recompute cumulative polypharmacy load and active conflict alerts for the current regimen."""
     patient_id = patient["id"]
 
-    # Resolve previous active alerts one-by-one so both in-memory and Supabase stores stay consistent
-    existing_alerts = store.select("excipient_alerts", filters={"patient_id": patient_id, "resolved": False})
-    for alert in existing_alerts:
-        store.update("excipient_alerts", {"id": alert["id"]}, {"resolved": True})
+    # Resolve previous active alerts in one batch so both in-memory and Supabase stores stay fast and consistent
+    store.update_many("excipient_alerts", {"patient_id": patient_id, "resolved": False}, {"resolved": True})
 
     recalculated_payloads: list[dict[str, Any]] = []
     seen_nti_salts: dict[str, list[dict[str, Any]]] = {}
@@ -399,7 +397,7 @@ def recalculate_regimen_alerts(
             )
         )
 
-    persisted_alerts = [store.insert("excipient_alerts", payload) for payload in recalculated_payloads]
+    persisted_alerts = store.insert_many("excipient_alerts", recalculated_payloads)
     return poly_load, persisted_alerts
 
 

@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Activity, Lock, ShieldCheck, TrendingUp, Unlock } from "lucide-react";
 import { curaApi } from "../api/client";
 
-export default function VitalsDriftPanel({ patient, actorRole, userRole = "caregiver", onDataMutated }) {
-  const isNurseView = userRole === "nurse";
+export default function VitalsDriftPanel({ patient, actorRole, userRole = "caregiver", actorName, onDataMutated }) {
+  const effectiveUserRole = userRole || actorRole;
+  const isNurseView = effectiveUserRole === "nurse";
+  const [logRole, setLogRole] = useState(isNurseView ? "nurse" : "caregiver");
   const [data, setData] = useState(null);
   const [form, setForm] = useState({
     systolic_bp: 132,
@@ -29,6 +31,16 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole = "careg
   }
 
   useEffect(() => {
+    setLogRole(actorRole === "nurse" ? "nurse" : "caregiver");
+  }, [actorRole]);
+
+  useEffect(() => {
+    if (!patient.nurse_assisted_mode && effectiveUserRole !== "nurse" && logRole === "nurse") {
+      setLogRole("caregiver");
+    }
+  }, [patient.id, patient.nurse_assisted_mode, effectiveUserRole, logRole]);
+
+  useEffect(() => {
     setLastResult(null);
     setDriftResult(null);
     setError("");
@@ -40,9 +52,15 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole = "careg
     setBusy(true);
     setError("");
     try {
+      const resolvedName =
+        logRole === "nurse"
+          ? effectiveUserRole === "nurse" && actorName
+            ? actorName
+            : "Nurse Kavita Rao"
+          : patient.caregiver_name;
       const res = await curaApi.logVitals(patient.id, {
-        logged_by_role: actorRole,
-        logged_by_name: actorRole === "nurse" ? "Nurse Kavita Rao" : patient.caregiver_name,
+        logged_by_role: logRole,
+        logged_by_name: resolvedName,
         systolic_bp: Number(form.systolic_bp),
         diastolic_bp: Number(form.diastolic_bp),
         fasting_glucose_mg_dl: Number(form.fasting_glucose_mg_dl),
@@ -192,7 +210,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole = "careg
                         notes: "Demo danger breach + low stock",
                       })
                     }
-                    className="px-2.5 py-1 rounded border border-red-200 bg-red-50 text-danger hover:bg-red-100"
+                    className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-danger hover:bg-red-100"
                   >
                     Prefill Danger Breach + Low Stock
                   </button>

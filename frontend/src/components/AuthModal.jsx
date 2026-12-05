@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, HeartHandshake, Stethoscope, User, X } from "lucide-react";
-import { CuraLeafMark } from "./CuraLogoMark";
+import { CuraLeafMark, CuraWordmark } from "./CuraLogoMark";
 
 const ROLES = [
   {
@@ -145,7 +145,7 @@ export default function AuthModal({
             <div className="w-8 h-8 rounded-full bg-tiffany-deep text-white flex items-center justify-center">
               <CuraLeafMark className="w-4 h-4" stroke="currentColor" />
             </div>
-            <span className="text-sm font-semibold tracking-tight text-ink">cura</span>
+            <CuraWordmark className="h-[18px] w-auto text-ink" />
           </div>
 
           <div className="flex flex-wrap items-end justify-between gap-3">

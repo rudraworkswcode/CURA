@@ -210,16 +210,7 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
     setErrorState(null);
     setStatusMessage("");
     try {
-      const res = await fetch(
-        `${curaApi.baseUrl}/patients/${patient.id}/excipients/prescriptions/${encodeURIComponent(prescriptionId)}`,
-        { method: "DELETE" },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const err = new Error(data.detail || `Failed to remove ${brandLabel} (${res.status})`);
-        err.errorCode = data.error_code || "DELETE_FAILED";
-        throw err;
-      }
+      const data = await curaApi.removePrescription(patient.id, prescriptionId);
 
       // Immediately reflect recalculated regimen, excipient load, and conflict alerts
       setProfile({
@@ -806,6 +797,26 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
             {(profile?.active_prescriptions || []).length} active medication(s)
           </span>
         </div>
+
+        {statusMessage && (
+          <div className="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900">
+            {statusMessage}
+          </div>
+        )}
+
+        {errorState && (
+          <div
+            role="alert"
+            className="mb-3 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger space-y-1"
+          >
+            {errorState.code && (
+              <span className="inline-block text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-red-800 mr-2">
+                {errorState.code}
+              </span>
+            )}
+            <span>{errorState.message}</span>
+          </div>
+        )}
 
         {(profile?.active_prescriptions || []).length === 0 ? (
           <p className="text-sm text-muted py-4 text-center border border-dashed border-border rounded-lg">

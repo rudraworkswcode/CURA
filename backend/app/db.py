@@ -459,13 +459,17 @@ class CuraStore:
         rows = self.select(table, filters=filters, limit=1)
         return rows[0] if rows else None
 
-    def insert(self, table: str, record: dict[str, Any]) -> dict[str, Any]:
+    def _prepare_insert_payload(self, table: str, record: dict[str, Any]) -> dict[str, Any]:
         payload = deepcopy(record)
         payload.setdefault("id", str(uuid4()))
         if table == "vitals_logs":
             payload.setdefault("recorded_at", _now_iso())
         elif table != "volunteers":
             payload.setdefault("created_at", _now_iso())
+        return payload
+
+    def insert(self, table: str, record: dict[str, Any]) -> dict[str, Any]:
+        payload = self._prepare_insert_payload(table, record)
 
         if self.use_supabase:
             res = self._client.table(table).insert(payload).execute()
@@ -473,6 +477,18 @@ class CuraStore:
 
         self._mem[table].append(payload)
         return deepcopy(payload)
+
+    def insert_many(self, table: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not records:
+            return []
+        payloads = [self._prepare_insert_payload(table, r) for r in records]
+
+        if self.use_supabase:
+            res = self._client.table(table).insert(payloads).execute()
+            return [dict(row) for row in (res.data or [])]
+
+        self._mem[table].extend(payloads)
+        return deepcopy(payloads)
 
     def update(self, table: str, filters: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any] | None:
         if self.use_supabase:
@@ -487,6 +503,21 @@ class CuraStore:
                 row.update(deepcopy(patch))
                 return deepcopy(row)
         return None
+
+    def update_many(self, table: str, filters: dict[str, Any], patch: dict[str, Any]) -> list[dict[str, Any]]:
+        if self.use_supabase:
+            query = self._client.table(table).update(patch)
+            for col, val in filters.items():
+                query = query.eq(col, val)
+            res = query.execute()
+            return [dict(row) for row in (res.data or [])]
+
+        updated: list[dict[str, Any]] = []
+        for row in self._mem[table]:
+            if all(row.get(k) == v for k, v in filters.items()):
+                row.update(deepcopy(patch))
+                updated.append(deepcopy(row))
+        return updated
 
     def delete_all(self, table: str) -> None:
         if self.use_supabase:
