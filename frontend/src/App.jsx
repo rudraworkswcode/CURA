@@ -221,6 +221,7 @@ export default function App() {
           ? [
               { id: "vitals", label: "Clinical Vitals & Drift" },
               { id: "excipients", label: "Excipient Audit" },
+              { id: "timeline", label: "Care Timeline" },
               ...(activePatient.nurse_assisted_mode
                 ? [{ id: "handoff", label: "Shift Handoff" }]
                 : []),
@@ -343,13 +344,31 @@ export default function App() {
     setRefreshKey((k) => k + 1);
   }
 
-  function handleOpenPatientRounds(targetPatientId, targetTab = "vitals") {
+  async function handleOpenPatientRounds(targetPatientId, targetTab = "vitals") {
+    let nextUser = authUser;
+    if (targetPatientId && authUser?.role === "nurse") {
+      const existing = Array.isArray(authUser.acceptedPatientIds) ? authUser.acceptedPatientIds : [];
+      if (!existing.includes(targetPatientId)) {
+        const nextAccepted = [...existing, targetPatientId];
+        nextUser = { ...authUser, acceptedPatientIds: nextAccepted };
+        setAuthUser(nextUser);
+        try {
+          window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextUser));
+        } catch {
+          // ignore storage errors
+        }
+        if (authUser.id) {
+          updateRegisteredProfile(authUser.id, { acceptedPatientIds: nextAccepted });
+        }
+      }
+    }
     if (targetPatientId) {
       setSelectedId(targetPatientId);
     }
+    await loadPatients(targetPatientId || patient?.id, nextUser);
     setActiveTab(targetTab);
-    loadPatients(targetPatientId || patient?.id);
     setRefreshKey((k) => k + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   const requiresPatientIntake = Boolean(
@@ -729,7 +748,7 @@ export default function App() {
                 onDataMutated={handleDataMutated}
               />
             )}
-            {authUser.role === "caregiver" && activeTab === "timeline" && (
+            {authUser.role !== "patient" && activeTab === "timeline" && (
               <TimelineHandoffPanel
                 patient={patient}
                 view="timeline"
