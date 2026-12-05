@@ -9,31 +9,10 @@ import {
   User,
 } from "lucide-react";
 import { curaApi } from "../api/client";
+import AboutUsShowcase from "./AboutUsShowcase";
 import { CuraAnimatedWordmark, CuraLeafMark, CuraWordmark } from "./CuraLogoMark";
 import GradientBlinds from "./GradientBlinds";
-
-const HOW_IT_WORKS = [
-  {
-    step: "01",
-    title: "Capture prescriptions",
-    body: "Upload a prescription photo for Gemini Vision OCR or enter Indian brand names manually against an OpenFDA/DailyMed-seeded registry.",
-  },
-  {
-    step: "02",
-    title: "Audit hidden excipients",
-    body: "Inspect inactive binders, sugars, sodium, and dyes across active prescriptions. Conflicts escalate to the doctor via Telegram—never autonomous swaps.",
-  },
-  {
-    step: "03",
-    title: "Track vitals deterministically",
-    body: "Caregivers and visiting nurses log BP, glucose, SpO2, and stock. Doctor-approved JSON rules evaluate every reading and lock unsafe dosages.",
-  },
-  {
-    step: "04",
-    title: "Coordinate relief & refills",
-    body: "Switch effortlessly between Caregiver-Led and Nurse-Assisted modes, share shift handoffs, and dispatch verified volunteers to nearby Jan Aushadhi Kendras.",
-  },
-];
+import HowItWorksShowcase from "./HowItWorksShowcase";
 
 const ROLE_CARDS = [
   {
@@ -324,81 +303,11 @@ export default function LandingPage({ onOpenAuth, theme, onToggleTheme }) {
 
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
 
-        {/* 2. How It Works */}
-        <section id="how-it-works" className="py-16 sm:py-20 border-t border-border space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <div className="text-[11px] uppercase tracking-[0.16em] text-burnt font-semibold">
-                How it works
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mt-1">
-                Four calm steps from prescription to relief
-              </h2>
-            </div>
-            <p className="text-xs sm:text-sm text-muted max-w-sm">
-              Every clinical decision stays deterministic and doctor-supervised.
-            </p>
-          </div>
+        {/* 2. How It Works (Interactive Stepper + Micro-Preview) */}
+        <HowItWorksShowcase />
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {HOW_IT_WORKS.map((item) => (
-              <div key={item.step} className="space-y-3 border-t border-border pt-5">
-                <span className="text-xs font-semibold tracking-widest text-burnt">
-                  {item.step}
-                </span>
-                <h3 className="text-base font-semibold text-ink">{item.title}</h3>
-                <p className="text-xs sm:text-sm text-muted leading-relaxed">{item.body}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 3. About Us */}
-        <section id="about" className="py-16 sm:py-20 border-t border-border grid lg:grid-cols-12 gap-10">
-          <div className="lg:col-span-5 space-y-3">
-            <div className="text-[11px] uppercase tracking-[0.16em] text-primary font-semibold">
-              About us
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
-              Designed around the hidden half of every pill.
-            </h2>
-          </div>
-
-          <div className="lg:col-span-7 space-y-6 text-sm sm:text-base text-muted leading-relaxed">
-            <p>
-              Most medication tools only read the active salt. For older adults living with
-              hypertension, diabetes, or narrow-therapeutic-index conditions, inactive fillers—hidden
-              sodium, lactose, sorbitol, and synthetic dyes—quietly shape daily safety.
-            </p>
-            <p>
-              CURA (<strong className="text-ink font-medium">Care, Upkeep &amp; Relief Application
-              System</strong>) brings patients, family caregivers, visiting nurses, and community
-              Jan Aushadhi volunteers onto one calm, shared record—without ever handing dosage math
-              or prescription swaps to an AI model.
-            </p>
-
-            <div className="grid sm:grid-cols-3 gap-4 pt-2">
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <div className="text-xs font-semibold text-ink">Zero LLM Dosage Math</div>
-                <div className="text-[11px] text-muted mt-1">
-                  All vitals evaluate strictly against doctor-approved JSON rules.
-                </div>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <div className="text-xs font-semibold text-burnt">Zero Autonomous Swaps</div>
-                <div className="text-[11px] text-muted mt-1">
-                  Excipient conflicts escalate to the doctor; brands are never swapped automatically.
-                </div>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-4">
-                <div className="text-xs font-semibold text-ink">Zero Real PII</div>
-                <div className="text-[11px] text-muted mt-1">
-                  Synthetic elder profiles and offline Telegram preview built in for safe testing.
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 3. About Us (Interactive Pill Anatomy + Expandable Trust Cards) */}
+        <AboutUsShowcase />
 
         {/* 4. Three-Way Login & Sign Up Detail */}
         <section id="access" className="py-16 sm:py-20 border-t border-border space-y-8">
