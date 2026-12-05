@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import get_store
-from app.routers import excipients, patients, refills, telegram, timeline, vitals
+from app.routers import excipients, nurse_hiring, patients, refills, telegram, timeline, vitals
 from app.schemas import HealthResponse
 
 logger = logging.getLogger(__name__)
@@ -109,6 +109,7 @@ def health_check() -> HealthResponse:
 for router in (
     patients.router,
     excipients.router,
+    nurse_hiring.router,
     vitals.router,
     timeline.router,
     refills.router,

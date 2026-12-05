@@ -6,18 +6,18 @@ const ROLES = [
   {
     id: "patient",
     label: "Patient",
-    tagline: "View medicines, hidden excipients, vitals & refills",
+    tagline: "Calm read-only daily plan, vitals summary & refill status",
     icon: User,
     demoName: "Ramesh Kulkarni",
     demoEmail: "ramesh.kulkarni@cura.demo",
     demoPatientId: "11111111-1111-1111-1111-111111111111",
     extraLabel: "City",
-    extraPlaceholder: "e.g. Pune",
+    extraPlaceholder: "e.g. Bengaluru",
   },
   {
     id: "caregiver",
     label: "Caregiver",
-    tagline: "Manage prescriptions, care mode & Jan Aushadhi refills",
+    tagline: "Hire Bengaluru nurses, audit excipients & dispatch refills",
     icon: HeartHandshake,
     demoName: "Priya Kulkarni",
     demoEmail: "priya.kulkarni@cura.demo",
@@ -28,13 +28,13 @@ const ROLES = [
   {
     id: "nurse",
     label: "Visiting Nurse",
-    tagline: "Log shift vitals, audit excipients & write handoffs",
+    tagline: "Confirm incoming requests, log clinical rounds & handoffs",
     icon: Stethoscope,
     demoName: "Nurse Kavita Rao",
     demoEmail: "kavita.rao@cura.demo",
     demoPatientId: "11111111-1111-1111-1111-111111111111",
     extraLabel: "Shift / Nursing ID",
-    extraPlaceholder: "e.g. RN-MH-4092 · Morning Shift",
+    extraPlaceholder: "e.g. RN-KA-4092 · Morning Shift",
   },
 ];
 

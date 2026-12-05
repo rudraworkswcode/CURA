@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import {
   ExternalLink,
+  HeartHandshake,
   Lock,
   LogOut,
   Moon,
   Stethoscope,
   Sun,
+  User,
   UserCheck,
 } from "lucide-react";
 import { curaApi } from "./api/client";
@@ -13,6 +15,9 @@ import AuthModal from "./components/AuthModal";
 import { CuraLeafMark } from "./components/CuraLogoMark";
 import ExcipientPanel from "./components/ExcipientPanel";
 import LandingPage from "./components/LandingPage";
+import NurseHiringPanel from "./components/NurseHiringPanel";
+import NurseRequestsPanel from "./components/NurseRequestsPanel";
+import PatientHomePanel from "./components/PatientHomePanel";
 import RefillPanel from "./components/RefillPanel";
 import TelegramPreviewPanel from "./components/TelegramPreviewPanel";
 import TimelineHandoffPanel from "./components/TimelineHandoffPanel";
@@ -25,6 +30,34 @@ const ROLE_LABELS = {
   caregiver: "Caregiver",
   nurse: "Visiting Nurse",
 };
+
+const ROLE_DEFAULTS = {
+  patient: {
+    role: "patient",
+    name: "Ramesh Kulkarni",
+    email: "ramesh.kulkarni@cura.demo",
+    patientId: "11111111-1111-1111-1111-111111111111",
+    defaultTab: "patient-home",
+  },
+  caregiver: {
+    role: "caregiver",
+    name: "Priya Kulkarni",
+    email: "priya.kulkarni@cura.demo",
+    patientId: "11111111-1111-1111-1111-111111111111",
+    defaultTab: "hire-nurse",
+  },
+  nurse: {
+    role: "nurse",
+    name: "Nurse Kavita Rao",
+    email: "kavita.rao@cura.demo",
+    patientId: "11111111-1111-1111-1111-111111111111",
+    defaultTab: "nurse-inbox",
+  },
+};
+
+function defaultTabForRole(role) {
+  return ROLE_DEFAULTS[role]?.defaultTab || "hire-nurse";
+}
 
 function readInitialSession() {
   try {
@@ -45,16 +78,23 @@ export default function App() {
   const [theme, setTheme] = useState("light");
   const [patients, setPatients] = useState([]);
   const [selectedId, setSelectedId] = useState("");
-  const [activeTab, setActiveTab] = useState("excipients");
+  const [activeTab, setActiveTab] = useState(() =>
+    defaultTabForRole(readInitialSession()?.role || "caregiver"),
+  );
+  const [pendingNurseRequests, setPendingNurseRequests] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [apiError, setApiError] = useState("");
 
   async function loadPatients(keepId = null) {
     try {
       setApiError("");
-      const res = await curaApi.listPatients();
-      const list = res.patients || [];
+      const [patientsRes, pendingRes] = await Promise.all([
+        curaApi.listPatients(),
+        curaApi.listNurseRequests({ status: "pending" }).catch(() => ({ requests: [] })),
+      ]);
+      const list = patientsRes.patients || [];
       setPatients(list);
+      setPendingNurseRequests((pendingRes.requests || []).length);
       const nextId = keepId || selectedId || authUser?.patientId || list[0]?.id || "";
       setSelectedId(nextId);
     } catch (err) {
@@ -73,11 +113,46 @@ export default function App() {
   const patient = patients.find((p) => p.id === selectedId) || null;
   const apiActorRole = authUser?.role === "nurse" ? "nurse" : "caregiver";
 
-  useEffect(() => {
-    if (patient && !patient.nurse_assisted_mode && activeTab === "handoff") {
-      setActiveTab("excipients");
+  function getTabsForRole(role) {
+    if (role === "patient") {
+      return [
+        { id: "patient-home", label: "My Daily Plan" },
+        { id: "patient-vitals", label: "My Vitals" },
+        { id: "patient-refills", label: "Refill Status" },
+      ];
     }
-  }, [patient?.id, patient?.nurse_assisted_mode, activeTab]);
+    if (role === "nurse") {
+      return [
+        {
+          id: "nurse-inbox",
+          label: "Care Requests",
+          badge: pendingNurseRequests > 0 ? pendingNurseRequests : null,
+        },
+        { id: "vitals", label: "Clinical Vitals & Drift" },
+        { id: "excipients", label: "Excipient Audit" },
+        ...(patient?.nurse_assisted_mode ? [{ id: "handoff", label: "Shift Handoff" }] : []),
+      ];
+    }
+    // Caregiver portal
+    return [
+      { id: "hire-nurse", label: "Hire a Nurse (Bengaluru)" },
+      { id: "excipients", label: "Excipient Engine" },
+      { id: "refills", label: "Jan Aushadhi Refills" },
+      { id: "vitals", label: "Home Vitals" },
+      { id: "timeline", label: "Care Timeline" },
+      { id: "telegram", label: "Telegram Alerts" },
+    ];
+  }
+
+  const tabs = authUser ? getTabsForRole(authUser.role) : [];
+
+  useEffect(() => {
+    if (!authUser) return;
+    const validIds = tabs.map((t) => t.id);
+    if (validIds.length > 0 && !validIds.includes(activeTab)) {
+      setActiveTab(defaultTabForRole(authUser.role));
+    }
+  }, [authUser?.role, patient?.id, patient?.nurse_assisted_mode, activeTab]);
 
   function handleOpenAuth(mode = "login", role = "caregiver") {
     setAuthModal({ open: true, mode, role });
@@ -93,9 +168,31 @@ export default function App() {
     if (user.patientId) {
       setSelectedId(user.patientId);
     }
-    setActiveTab("excipients");
+    setActiveTab(defaultTabForRole(user.role));
     setAuthModal((m) => ({ ...m, open: false }));
+    loadPatients(user.patientId || selectedId);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleSwitchRole(nextRole) {
+    const preset = ROLE_DEFAULTS[nextRole];
+    if (!preset) return;
+    const nextUser = {
+      role: nextRole,
+      name: preset.name,
+      email: preset.email,
+      patientId: selectedId || preset.patientId,
+      isDemo: true,
+    };
+    setAuthUser(nextUser);
+    try {
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextUser));
+    } catch {
+      // ignore storage errors
+    }
+    setActiveTab(preset.defaultTab);
+    setRefreshKey((k) => k + 1);
+    loadPatients(selectedId || preset.patientId);
   }
 
   function handleSignOut() {
@@ -105,7 +202,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-    setActiveTab("excipients");
+    setActiveTab("hire-nurse");
   }
 
   function handleToggleTheme() {
@@ -121,6 +218,15 @@ export default function App() {
 
   function handleDataMutated() {
     loadPatients(patient?.id);
+    setRefreshKey((k) => k + 1);
+  }
+
+  function handleOpenPatientRounds(targetPatientId, targetTab = "vitals") {
+    if (targetPatientId) {
+      setSelectedId(targetPatientId);
+    }
+    setActiveTab(targetTab);
+    loadPatients(targetPatientId || patient?.id);
     setRefreshKey((k) => k + 1);
   }
 
@@ -143,36 +249,15 @@ export default function App() {
     );
   }
 
-  const tabs =
-    authUser.role === "patient"
-      ? [
-          { id: "excipients", label: "My Medications" },
-          { id: "vitals", label: "My Vitals" },
-          { id: "timeline", label: "Care Timeline" },
-          { id: "refills", label: "Refills" },
-        ]
-      : authUser.role === "nurse"
-      ? [
-          { id: "excipients", label: "Excipient Engine" },
-          { id: "vitals", label: "Vitals & Drift" },
-          { id: "timeline", label: "Care Timeline" },
-          ...(patient?.nurse_assisted_mode ? [{ id: "handoff", label: "Shift Handoff" }] : []),
-          { id: "telegram", label: "Telegram Preview" },
-        ]
-      : [
-          { id: "excipients", label: "Excipient Engine" },
-          { id: "vitals", label: "Vitals & Drift" },
-          { id: "timeline", label: "Care Timeline" },
-          ...(patient?.nurse_assisted_mode ? [{ id: "handoff", label: "Shift Handoff" }] : []),
-          { id: "refills", label: "Jan Aushadhi Refills" },
-          { id: "telegram", label: "Telegram Preview" },
-        ];
-
-  const nurseBlocked = authUser.role === "nurse" && patient && !patient.nurse_assisted_mode;
+  const nurseBlocked =
+    authUser.role === "nurse" &&
+    patient &&
+    !patient.nurse_assisted_mode &&
+    activeTab !== "nurse-inbox";
 
   return (
     <div className="min-h-screen bg-surface text-ink">
-      {/* Minimalist Workspace Header */}
+      {/* Role-Tailored Workspace Header */}
       <header className="bg-card/85 backdrop-blur-md border-b border-border sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -187,7 +272,45 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {/* Quick Portal Switcher for effortless Caregiver <-> Nurse <-> Patient routing */}
+            <div
+              className="inline-flex items-center rounded-full border border-border bg-surface p-0.5"
+              role="group"
+              aria-label="Switch portal role"
+            >
+              {[
+                { id: "patient", label: "Patient", icon: User },
+                { id: "caregiver", label: "Caregiver", icon: HeartHandshake },
+                { id: "nurse", label: "Nurse", icon: Stethoscope },
+              ].map((r) => {
+                const Icon = r.icon;
+                const active = authUser.role === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => handleSwitchRole(r.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium transition-colors ${
+                      active ? "bg-primary text-white" : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    <Icon className="w-3 h-3" />
+                    <span>{r.label}</span>
+                    {r.id === "nurse" && pendingNurseRequests > 0 && (
+                      <span
+                        className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                          active ? "bg-white text-primary" : "bg-burnt text-white"
+                        }`}
+                      >
+                        {pendingNurseRequests}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
             {patient && authUser.role !== "patient" && (
               <select
                 value={patient.id}
@@ -227,14 +350,16 @@ export default function App() {
               {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
 
-            <a
-              href={curaApi.docsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="hidden sm:inline-flex items-center gap-1 text-primary hover:underline font-medium px-1.5"
-            >
-              /docs <ExternalLink className="w-3 h-3" />
-            </a>
+            {authUser.role !== "patient" && (
+              <a
+                href={curaApi.docsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="hidden sm:inline-flex items-center gap-1 text-primary hover:underline font-medium px-1.5"
+              >
+                /docs <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
 
             <button
               type="button"
@@ -271,79 +396,132 @@ export default function App() {
         {nurseBlocked && (
           <div className="rounded-2xl border border-burnt/30 bg-burnt-soft px-4 py-3 text-xs sm:text-sm text-ink">
             <strong className="text-burnt">Caregiver-Led Mode active:</strong>{" "}
-            {patient.caregiver_name} has paused Visiting Nurse mode for {patient.full_name}. Nurse
-            vitals logging and Shift Handoff are restricted until Nurse-Assisted Mode is enabled.
+            {patient.caregiver_name} has not enabled Visiting Nurse mode for {patient.full_name} yet. Confirm a
+            pending care request in <strong>Care Requests</strong> to unlock rounds and shift handoffs.
           </div>
         )}
 
         {patient && (
           <>
-            {/* Minimal Patient Context Strip */}
+            {/* Role-Aware Context Strip */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted bg-card border border-border rounded-2xl px-4 py-3">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="inline-flex items-center gap-1.5 text-ink font-semibold">
                   <UserCheck className="w-3.5 h-3.5 text-primary" />
-                  {patient.full_name}
+                  {authUser.role === "patient"
+                    ? `Welcome, ${patient.full_name}`
+                    : `${patient.full_name} (${patient.age}, ${patient.city})`}
                 </span>
                 <span>Doctor: {patient.doctor_name}</span>
-                <span>Caregiver: {patient.caregiver_name}</span>
+                {authUser.role !== "caregiver" && <span>Caregiver: {patient.caregiver_name}</span>}
                 <span>
-                  Plan: {patient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}
+                  Care Plan: {patient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}
                 </span>
               </div>
-              <span>Synthetic Demo Profile · Zero Real PII</span>
+              <span className="font-medium text-primary">
+                {authUser.role === "patient"
+                  ? "Patient View · Read-Only Safety Summary"
+                  : authUser.role === "nurse"
+                  ? "Visiting Nurse Co-Pilot Portal"
+                  : "Family Caregiver Coordination Hub"}
+              </span>
             </div>
 
-            {/* Minimal Pill Navigation */}
+            {/* Role-Specific Pill Navigation */}
             <nav className="flex flex-wrap gap-1.5 pb-1">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                     activeTab === tab.id
                       ? "bg-primary text-white"
                       : "bg-card border border-border text-muted hover:text-ink hover:border-tiffany"
                   }`}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {tab.badge && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                        activeTab === tab.id ? "bg-white text-primary" : "bg-burnt text-white"
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
                 </button>
               ))}
             </nav>
 
-            {activeTab === "excipients" && (
+            {/* PATIENT-ONLY PANELS */}
+            {authUser.role === "patient" && activeTab === "patient-home" && (
+              <PatientHomePanel patient={patient} view="overview" refreshKey={refreshKey} />
+            )}
+            {authUser.role === "patient" && activeTab === "patient-vitals" && (
+              <PatientHomePanel patient={patient} view="vitals" refreshKey={refreshKey} />
+            )}
+            {authUser.role === "patient" && activeTab === "patient-refills" && (
+              <PatientHomePanel patient={patient} view="refills" refreshKey={refreshKey} />
+            )}
+
+            {/* CAREGIVER-ONLY NURSE HIRING PANEL */}
+            {authUser.role === "caregiver" && activeTab === "hire-nurse" && (
+              <NurseHiringPanel
+                patient={patient}
+                caregiverName={authUser.name}
+                refreshKey={refreshKey}
+                onDataMutated={handleDataMutated}
+                onOpenExcipientTab={() => setActiveTab("excipients")}
+              />
+            )}
+
+            {/* NURSE-ONLY CARE REQUESTS INBOX */}
+            {authUser.role === "nurse" && activeTab === "nurse-inbox" && (
+              <NurseRequestsPanel
+                nurseName={authUser.name}
+                refreshKey={refreshKey}
+                onDataMutated={handleDataMutated}
+                onOpenPatientRounds={handleOpenPatientRounds}
+              />
+            )}
+
+            {/* SHARED CLINICAL TOOLS (ROLE-TAILORED, NEVER SHOWN TO PATIENT) */}
+            {authUser.role !== "patient" && activeTab === "excipients" && (
               <ExcipientPanel
                 patient={patient}
                 actorRole={apiActorRole}
                 onDataMutated={handleDataMutated}
               />
             )}
-            {activeTab === "vitals" && (
+            {authUser.role !== "patient" && activeTab === "vitals" && (
               <VitalsDriftPanel
                 patient={patient}
                 actorRole={apiActorRole}
+                userRole={authUser.role}
                 onDataMutated={handleDataMutated}
               />
             )}
-            {activeTab === "timeline" && (
+            {authUser.role === "caregiver" && activeTab === "timeline" && (
               <TimelineHandoffPanel
                 patient={patient}
                 view="timeline"
                 onDataMutated={handleDataMutated}
               />
             )}
-            {activeTab === "handoff" && patient.nurse_assisted_mode && (
+            {authUser.role === "nurse" && activeTab === "handoff" && patient.nurse_assisted_mode && (
               <TimelineHandoffPanel
                 patient={patient}
                 view="handoff"
                 onDataMutated={handleDataMutated}
               />
             )}
-            {activeTab === "refills" && (
+            {authUser.role === "caregiver" && activeTab === "refills" && (
               <RefillPanel patient={patient} onDataMutated={handleDataMutated} />
             )}
-            {activeTab === "telegram" && <TelegramPreviewPanel refreshKey={refreshKey} />}
+            {authUser.role === "caregiver" && activeTab === "telegram" && (
+              <TelegramPreviewPanel refreshKey={refreshKey} />
+            )}
           </>
         )}
       </main>

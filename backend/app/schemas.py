@@ -12,8 +12,9 @@ ConflictSeverity = Literal["warning", "critical"]
 ConflictType = Literal["allergy", "chronic_condition", "polypharmacy_load", "nti_excipient_shift"]
 EvaluationStatus = Literal["normal", "adjust_per_scale", "danger_locked"]
 RecipientRole = Literal["doctor", "caregiver", "volunteer"]
-AlertType = Literal["excipient_conflict", "danger_vitals_lock", "drift_review", "refill_dispatch"]
+AlertType = Literal["excipient_conflict", "danger_vitals_lock", "drift_review", "refill_dispatch", "nurse_assignment"]
 DeliveryStatus = Literal["sent", "simulated_offline", "failed"]
+NurseHireStatus = Literal["pending", "confirmed", "declined", "cancelled"]
 
 
 class ErrorResponse(BaseModel):
@@ -317,6 +318,7 @@ class CareEventRecord(BaseModel):
         "refill_dispatch",
         "shift_handoff",
         "care_mode_change",
+        "nurse_hiring",
     ]
     actor_role: EventActorRole
     title: str
@@ -428,3 +430,93 @@ class TelegramPreviewResponse(BaseModel):
 
 class TelegramClearResponse(BaseModel):
     cleared: bool
+
+
+# --- Bengaluru Nurse Hiring Platform ---
+
+class NurseOption(BaseModel):
+    id: str
+    name: str
+    credentials: str
+    experience_years: int
+    specialty: str
+
+
+class NurseClinic(BaseModel):
+    id: str
+    name: str
+    category: str
+    rating: float
+    review_count: int
+    city: str = "Bengaluru"
+    localities: list[str]
+    languages: list[str]
+    specializations: list[str]
+    shift_types: list[str]
+    visiting_rate_inr: int
+    live_in_rate_inr: int
+    verified_badges: list[str]
+    nurses: list[NurseOption]
+
+
+class NurseClinicListResponse(BaseModel):
+    clinics: list[NurseClinic]
+
+
+class TreatingDoctorContact(BaseModel):
+    name: str = Field(min_length=1)
+    specialty: str = Field(min_length=1)
+    phone: str = Field(min_length=4)
+
+
+class NurseHireRequestCreate(BaseModel):
+    patient_id: str = Field(min_length=1)
+    clinic_id: str = Field(min_length=1)
+    nurse_id: str = Field(min_length=1)
+    caregiver_name: str = Field(min_length=1)
+    specialization: str = Field(min_length=1)
+    shift_type: Literal["Scheduled Visiting Nurse", "24/7 Live-In Nurse"]
+    locality: str = Field(min_length=1)
+    start_date: str = Field(min_length=4)
+    care_notes: str = ""
+    treating_doctors: list[TreatingDoctorContact] = Field(default_factory=list)
+
+
+class NurseHireRequestAction(BaseModel):
+    status: Literal["confirmed", "declined", "cancelled"]
+    actor_role: Literal["nurse", "caregiver"] = "nurse"
+    responder_name: str | None = None
+    response_note: str | None = None
+
+
+class NurseHireRequestRecord(BaseModel):
+    id: str
+    patient_id: str
+    patient_name: str
+    patient_city: str
+    patient_conditions: list[str]
+    patient_allergies: list[str]
+    caregiver_name: str
+    clinic_id: str
+    clinic_name: str
+    clinic_category: str
+    nurse_id: str
+    nurse_name: str
+    nurse_credentials: str
+    specialization: str
+    shift_type: str
+    locality: str
+    rate_inr: int
+    rate_unit: Literal["visit", "day"]
+    start_date: str
+    care_notes: str
+    treating_doctors: list[TreatingDoctorContact] = Field(default_factory=list)
+    status: NurseHireStatus
+    response_note: str | None = None
+    responded_by: str | None = None
+    responded_at: datetime | None = None
+    created_at: datetime
+
+
+class NurseHireRequestListResponse(BaseModel):
+    requests: list[NurseHireRequestRecord]

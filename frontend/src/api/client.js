@@ -106,4 +106,37 @@ export const curaApi = {
 
   clearTelegramPreview: () =>
     request("/telegram/preview", { method: "DELETE" }),
+
+  listBengaluruClinics: ({ q = "", specialization = "", shiftType = "", locality = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (specialization) params.set("specialization", specialization);
+    if (shiftType) params.set("shift_type", shiftType);
+    if (locality) params.set("locality", locality);
+    const qs = params.toString();
+    return request(`/nurse-hiring/clinics${qs ? `?${qs}` : ""}`);
+  },
+
+  listNurseRequests: ({ patientId = "", status = "", clinicId = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (patientId) params.set("patient_id", patientId);
+    if (status) params.set("status", status);
+    if (clinicId) params.set("clinic_id", clinicId);
+    const qs = params.toString();
+    return request(`/nurse-hiring/requests${qs ? `?${qs}` : ""}`);
+  },
+
+  createNurseRequest: (payload) =>
+    request("/nurse-hiring/requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  respondNurseRequest: (requestId, payload) =>
+    request(`/nurse-hiring/requests/${encodeURIComponent(requestId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
 };

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Activity, Lock, ShieldCheck, TrendingUp, Unlock } from "lucide-react";
 import { curaApi } from "../api/client";
 
-export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) {
+export default function VitalsDriftPanel({ patient, actorRole, userRole = "caregiver", onDataMutated }) {
+  const isNurseView = userRole === "nurse";
   const [data, setData] = useState(null);
   const [form, setForm] = useState({
     systolic_bp: 132,
@@ -102,7 +103,9 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
               <Activity className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold">Shared Vitals & Stock Logger</h2>
+              <h2 className="text-lg font-semibold">
+                {isNurseView ? "Clinical Vitals & Round Logger" : "Home Vitals & Stock Logger"}
+              </h2>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full bg-primary-soft text-primary font-medium">
               Deterministic Rules · Zero LLM Math
@@ -176,29 +179,31 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      systolic_bp: 186,
-                      diastolic_bp: 114,
-                      fasting_glucose_mg_dl: 215,
-                      spo2_percent: 96,
-                      med_stock_days_remaining: 2,
-                      notes: "Demo danger breach + low stock",
-                    })
-                  }
-                  className="px-2.5 py-1 rounded border border-red-200 bg-red-50 text-danger hover:bg-red-100"
-                >
-                  Prefill Danger Breach + Low Stock
-                </button>
+                {isNurseView && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm({
+                        systolic_bp: 186,
+                        diastolic_bp: 114,
+                        fasting_glucose_mg_dl: 215,
+                        spo2_percent: 96,
+                        med_stock_days_remaining: 2,
+                        notes: "Demo danger breach + low stock",
+                      })
+                    }
+                    className="px-2.5 py-1 rounded border border-red-200 bg-red-50 text-danger hover:bg-red-100"
+                  >
+                    Prefill Danger Breach + Low Stock
+                  </button>
+                )}
               </div>
               <button
                 type="submit"
                 disabled={busy}
                 className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
               >
-                {busy ? "Evaluating..." : `Log Vitals as ${actorRole}`}
+                {busy ? "Evaluating..." : isNurseView ? "Log Clinical Round Vitals" : "Log Home Vitals"}
               </button>
             </div>
           </form>
@@ -267,42 +272,44 @@ export default function VitalsDriftPanel({ patient, actorRole, onDataMutated }) 
             )}
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-3">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-primary" />
-              <h3 className="font-semibold text-sm">10-Day Upward Drift (IsolationForest)</h3>
-            </div>
-            <p className="text-xs text-muted">
-              Runs Scikit-learn IsolationForest + upward trend check across trailing vitals and queues async doctor review via Telegram.
-            </p>
-            <button
-              type="button"
-              onClick={handleDriftCheck}
-              disabled={driftBusy}
-              className="w-full px-3 py-2 rounded-lg border border-primary text-primary text-sm font-medium hover:bg-primary-soft disabled:opacity-50"
-            >
-              {driftBusy ? "Running IsolationForest..." : "Analyze 10-Day Drift"}
-            </button>
-            {driftResult && (
-              <div
-                className={`rounded-lg p-3 text-xs border ${
-                  driftResult.upward_drift_detected
-                    ? "bg-amber-50 border-amber-300 text-amber-950"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
-                }`}
-              >
-                <p className="font-semibold mb-1">{driftResult.status.replaceAll("_", " ").toUpperCase()}</p>
-                <p>{driftResult.summary}</p>
-                {driftResult.metrics && (
-                  <p className="mt-1 opacity-80">
-                    BP slope: {driftResult.metrics.systolic_bp_slope_per_day}/day · Glucose slope:{" "}
-                    {driftResult.metrics.fasting_glucose_slope_per_day}/day · Anomalies (last 3):{" "}
-                    {driftResult.metrics.anomaly_count_recent_3}
-                  </p>
-                )}
+          {isNurseView && (
+            <div className="bg-card border border-border rounded-xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <h3 className="font-semibold text-sm">10-Day Upward Drift (IsolationForest)</h3>
               </div>
-            )}
-          </div>
+              <p className="text-xs text-muted">
+                Runs Scikit-learn IsolationForest + upward trend check across trailing vitals and queues async doctor review via Telegram.
+              </p>
+              <button
+                type="button"
+                onClick={handleDriftCheck}
+                disabled={driftBusy}
+                className="w-full px-3 py-2 rounded-lg border border-primary text-primary text-sm font-medium hover:bg-primary-soft disabled:opacity-50"
+              >
+                {driftBusy ? "Running IsolationForest..." : "Analyze 10-Day Drift"}
+              </button>
+              {driftResult && (
+                <div
+                  className={`rounded-lg p-3 text-xs border ${
+                    driftResult.upward_drift_detected
+                      ? "bg-amber-50 border-amber-300 text-amber-950"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                  }`}
+                >
+                  <p className="font-semibold mb-1">{driftResult.status.replaceAll("_", " ").toUpperCase()}</p>
+                  <p>{driftResult.summary}</p>
+                  {driftResult.metrics && (
+                    <p className="mt-1 opacity-80">
+                      BP slope: {driftResult.metrics.systolic_bp_slope_per_day}/day · Glucose slope:{" "}
+                      {driftResult.metrics.fasting_glucose_slope_per_day}/day · Anomalies (last 3):{" "}
+                      {driftResult.metrics.anomaly_count_recent_3}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </aside>
       </div>
 
