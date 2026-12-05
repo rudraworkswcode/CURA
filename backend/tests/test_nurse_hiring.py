@@ -1,22 +1,24 @@
 from conftest import MEENAKSHI_ID, RAMESH_ID
 
 
-def test_bengaluru_clinics_returns_strictly_three_sample_clinics(client):
+def test_bengaluru_clinics_returns_verified_bengaluru_providers(client):
     resp = client.get("/api/v1/nurse-hiring/clinics")
     assert resp.status_code == 200
     clinics = resp.json()["clinics"]
-    assert len(clinics) == 3
+    assert len(clinics) == 5
     assert all(c["city"] == "Bengaluru" for c in clinics)
     names = {c["name"] for c in clinics}
     assert names == {
         "Nightingales Home Health Services",
         "Portea Medical Care Bengaluru",
         "Anvayaa Senior & Elder Care",
+        "Apollo HomeCare Bengaluru",
+        "HealthCare atHOME (HCAH) Bengaluru",
     }
 
     # Filter by locality in Bengaluru
     indiranagar = client.get("/api/v1/nurse-hiring/clinics", params={"locality": "Indiranagar"}).json()["clinics"]
-    assert len(indiranagar) == 2
+    assert len(indiranagar) == 4
     palliative = client.get("/api/v1/nurse-hiring/clinics", params={"specialization": "Palliative Care"}).json()["clinics"]
     assert len(palliative) == 1
     assert palliative[0]["id"] == "anvayaa-bengaluru"

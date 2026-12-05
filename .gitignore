@@ -10,7 +10,9 @@ frontend/dist/
 frontend/playwright-report/
 frontend/test-results/
 
-# Secrets
+# Secrets & Deploy Cache
 .env
 backend/.env
 frontend/.env
+.vercel
+.env*

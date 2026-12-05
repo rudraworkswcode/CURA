@@ -202,208 +202,141 @@ export default function NurseHiringPanel({
   const pendingRequest = requests.find((r) => r.status === "pending") || null;
 
   return (
-    <div className="space-y-6">
-      {/* Hero Banner modeled on Bengaluru Nurse Hiring reference */}
-      <section className="rounded-2xl bg-gradient-to-r from-[#0d6363] via-[#0a8782] to-[#087573] text-white p-6 shadow-calm">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-          <div className="lg:col-span-8 space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-100">
-              <MapPin className="w-3.5 h-3.5" />
-              Verified Home Nursing Clinics · Bengaluru (3 Partner Clinics)
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
-              Browse INC-Registered Nursing Agencies in Bengaluru
-            </h2>
-            <p className="text-xs sm:text-sm text-teal-50/90 max-w-2xl leading-relaxed">
-              Compare verified Bengaluru home-care clinics for scheduled visiting rounds or 24/7 live-in care. Send a
-              request directly to the Visiting Nurse portal and track live confirmation here.
-            </p>
+    <div className="space-y-5">
+      {/* Compact Header + Assignment Status */}
+      <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-0.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+            <MapPin className="w-3.5 h-3.5" />
+            Bengaluru Home Nursing ({clinics.length})
           </div>
+          <h2 className="text-xl font-semibold text-ink">Hire a Visiting Nurse</h2>
+        </div>
 
-          <div className="lg:col-span-4 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 p-4 space-y-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-teal-100">
-              {confirmedRequest
-                ? "Current Active Assignment"
-                : pendingRequest
-                ? "Pending Nurse Request"
-                : "Assignment Status"}
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          {confirmedRequest ? (
+            <div className="inline-flex items-center gap-2 rounded-full border border-safe/35 bg-safe/15 px-3.5 py-1.5 text-ink font-medium">
+              <CheckCircle2 className="w-3.5 h-3.5 text-safe" />
+              <span>
+                Active: <strong>{confirmedRequest.nurse_name}</strong> ({confirmedRequest.clinic_name.split(" ")[0]})
+              </span>
+              {onOpenExcipientTab && (
+                <button
+                  type="button"
+                  onClick={onOpenExcipientTab}
+                  className="ml-1 font-semibold text-primary hover:underline"
+                >
+                  Open Care →
+                </button>
+              )}
             </div>
-            {confirmedRequest ? (
-              <>
-                <div className="font-semibold text-sm">
-                  {confirmedRequest.nurse_name} ({confirmedRequest.clinic_name.split(" ")[0]})
-                </div>
-                <div className="text-xs text-teal-50/90">
-                  {confirmedRequest.shift_type} · {confirmedRequest.locality}, Bengaluru
-                </div>
-                <div className="pt-1 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/25 text-emerald-50 text-[11px] font-semibold">
-                    <CheckCircle2 className="w-3 h-3" /> Confirmed
-                  </span>
-                  {onOpenExcipientTab && (
-                    <button
-                      type="button"
-                      onClick={onOpenExcipientTab}
-                      className="text-xs font-semibold bg-white text-[#0a6e6a] px-3 py-1 rounded-lg hover:bg-teal-50 transition-colors"
-                    >
-                      Open Care Dashboard →
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : pendingRequest ? (
-              <>
-                <div className="font-semibold text-sm">{pendingRequest.nurse_name}</div>
-                <div className="text-xs text-teal-50/90">
-                  {pendingRequest.clinic_name} · {pendingRequest.locality}
-                </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-300/25 text-amber-50 text-[11px] font-semibold">
-                  <Clock className="w-3 h-3" /> Awaiting Nurse Confirmation
-                </span>
-              </>
-            ) : (
-              <>
-                <div className="font-semibold text-sm">No Bengaluru nurse requested yet</div>
-                <div className="text-xs text-teal-50/85">
-                  Pick one of the 3 verified Bengaluru clinics below to route a care request to the Nurse Portal.
-                </div>
-              </>
-            )}
-          </div>
+          ) : pendingRequest ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warn/35 bg-warn/15 px-3.5 py-1.5 text-warn font-semibold">
+              <Clock className="w-3.5 h-3.5" />
+              Pending: {pendingRequest.nurse_name}
+            </span>
+          ) : (
+            <span className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-muted">
+              No active nurse assigned
+            </span>
+          )}
         </div>
       </section>
 
       {banner && (
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-sm text-emerald-900 flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-safe/35 bg-safe/15 p-3.5 text-sm text-ink flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-safe shrink-0" />
             {banner}
           </span>
-          <button type="button" onClick={() => setBanner("")} className="text-xs text-emerald-700 hover:underline">
+          <button type="button" onClick={() => setBanner("")} className="text-xs text-primary hover:underline">
             Dismiss
           </button>
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</div>
+        <div className="rounded-xl border border-danger/35 bg-danger/15 p-3 text-sm text-danger">{error}</div>
       )}
 
-      {/* Search & Filter Controls */}
-      <section className="bg-card border border-border rounded-2xl p-4 shadow-sm space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">
-              Search Clinic / Nurse
-            </label>
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Nightingales, Portea, Anvayaa..."
-                className="w-full rounded-lg border border-border pl-8 pr-3 py-1.5 text-sm bg-surface"
-              />
-            </div>
+      {/* Compact Filter Bar */}
+      <section className="bg-card border border-border rounded-2xl p-3.5 shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Search provider or nurse..."
+              className="w-full rounded-lg border border-border pl-8 pr-3 py-1.5 text-sm bg-surface text-ink"
+            />
           </div>
 
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">
-              Care Specialization
-            </label>
-            <select
-              value={specFilter}
-              onChange={(e) => setSpecFilter(e.target.value)}
-              className="w-full rounded-lg border border-border px-3 py-1.5 text-sm bg-surface"
-            >
-              <option value="">All Specializations</option>
-              {SPECIALIZATIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={specFilter}
+            onChange={(e) => setSpecFilter(e.target.value)}
+            aria-label="Care specialization"
+            className="w-full rounded-lg border border-border px-3 py-1.5 text-sm bg-surface text-ink"
+          >
+            <option value="">All Specializations</option>
+            {SPECIALIZATIONS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
 
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">
-              Shift Type
-            </label>
-            <select
-              value={shiftFilter}
-              onChange={(e) => setShiftFilter(e.target.value)}
-              className="w-full rounded-lg border border-border px-3 py-1.5 text-sm bg-surface"
-            >
-              <option value="">All Shift Modes</option>
-              {SHIFT_TYPES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value)}
+            aria-label="Shift type"
+            className="w-full rounded-lg border border-border px-3 py-1.5 text-sm bg-surface text-ink"
+          >
+            <option value="">All Shift Modes</option>
+            {SHIFT_TYPES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
 
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">
-              Bengaluru Locality
-            </label>
-            <select
-              value={localityFilter}
-              onChange={(e) => setLocalityFilter(e.target.value)}
-              className="w-full rounded-lg border border-border px-3 py-1.5 text-sm bg-surface"
-            >
-              <option value="">All Localities</option>
-              {LOCALITIES.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
-          <div className="flex flex-wrap gap-1.5">
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
-              ✓ INC-Registered Nurses
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 font-medium">
-              ✓ Police Verified
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 font-medium">
-              ✓ Trained on CURA Excipient & Vitals Co-Pilot
-            </span>
-          </div>
-          <span className="text-muted font-medium">Showing {clinics.length} of 3 verified Bengaluru clinics</span>
+          <select
+            value={localityFilter}
+            onChange={(e) => setLocalityFilter(e.target.value)}
+            aria-label="Bengaluru locality"
+            className="w-full rounded-lg border border-border px-3 py-1.5 text-sm bg-surface text-ink"
+          >
+            <option value="">All Localities</option>
+            {LOCALITIES.map((loc) => (
+              <option key={loc} value={loc}>
+                {loc}
+              </option>
+            ))}
+          </select>
         </div>
       </section>
 
-      {/* Strictly 3 Sample Bengaluru Clinic Cards */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      {/* Bengaluru Nursing Provider Cards */}
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {clinics.map((clinic) => {
           const isConfirmedProvider = confirmedRequest?.clinic_id === clinic.id;
           const hasPendingForClinic = pendingRequest?.clinic_id === clinic.id;
           return (
             <article
               key={clinic.id}
-              className={`rounded-2xl border bg-card p-5 shadow-sm flex flex-col justify-between gap-4 transition-all ${
+              className={`rounded-2xl border bg-card p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 transition-all ${
                 isConfirmedProvider
                   ? "border-primary ring-2 ring-primary/20"
                   : "border-border hover:border-tiffany"
               }`}
             >
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                      {clinic.category}
-                    </div>
-                    <h3 className="text-base font-semibold text-ink mt-0.5 leading-snug">{clinic.name}</h3>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold shrink-0">
-                    <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                    {clinic.rating} <span className="font-normal text-[11px]">({clinic.review_count})</span>
+                  <h3 className="text-base font-semibold text-ink leading-snug">{clinic.name}</h3>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-warn/15 border border-warn/30 text-warn text-xs font-semibold shrink-0">
+                    <Star className="w-3 h-3 fill-current" />
+                    {clinic.rating}
                   </span>
                 </div>
 
@@ -416,54 +349,40 @@ export default function NurseHiringPanel({
                       {spec}
                     </span>
                   ))}
-                  {clinic.shift_types.map((st) => (
-                    <span
-                      key={st}
-                      className="text-[11px] px-2 py-0.5 rounded-md bg-surface border border-border text-muted"
-                    >
-                      {st.replace(" Nurse", "")}
-                    </span>
-                  ))}
                 </div>
 
-                <div className="text-xs text-muted space-y-1.5 pt-1">
+                <div className="text-xs text-muted space-y-1">
+                  <div>{clinic.localities.join(" · ")}</div>
                   <div>
-                    <strong className="text-ink">Localities:</strong> {clinic.localities.join(", ")}
-                  </div>
-                  <div>
-                    <strong className="text-ink">Languages:</strong> {clinic.languages.join(", ")}
-                  </div>
-                  <div>
-                    <strong className="text-ink">Lead Nurse:</strong> {clinic.nurses[0]?.name} (
-                    {clinic.nurses[0]?.credentials})
+                    Lead: <span className="text-ink font-medium">{clinic.nurses[0]?.name}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2 border-t border-border">
+              <div className="space-y-2.5 pt-2.5 border-t border-border">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted">
-                    Visiting: <strong className="text-ink">₹{clinic.visiting_rate_inr} / visit</strong>
+                    Visit: <strong className="text-ink">₹{clinic.visiting_rate_inr}</strong>
                   </span>
                   <span className="text-muted">
-                    24/7 Live-In: <strong className="text-ink">₹{clinic.live_in_rate_inr} / day</strong>
+                    24/7 Live-In: <strong className="text-ink">₹{clinic.live_in_rate_inr}/d</strong>
                   </span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => openBookingModal(clinic)}
-                  className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold transition-opacity hover:opacity-95 ${
+                  className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-95 ${
                     isConfirmedProvider
-                      ? "bg-emerald-700 text-white"
+                      ? "bg-safe text-white"
                       : "bg-primary text-white"
                   }`}
                 >
                   {isConfirmedProvider
-                    ? "✓ Active Clinic · Request Another Shift"
+                    ? "Active · Book Another Shift"
                     : hasPendingForClinic
-                    ? "Request Pending · Book Another Slot"
-                    : "Select & Configure Request"}
+                    ? "Pending · Book Another"
+                    : "Request Nurse"}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -472,35 +391,29 @@ export default function NurseHiringPanel({
         })}
       </section>
 
-      {/* Live Routed Requests Status List (Updates Immediately when Nurse Confirms!) */}
-      <section className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4">
+      {/* Sent Requests */}
+      <section className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Stethoscope className="w-5 h-5 text-primary" />
-            <div>
-              <h3 className="font-semibold text-base text-ink">
-                Sent Nurse Hiring Requests for {patient.full_name}
-              </h3>
-              <p className="text-xs text-muted">
-                Every request routes immediately to the Visiting Nurse portal and updates live once confirmed.
-              </p>
-            </div>
+            <Stethoscope className="w-4 h-4 text-primary" />
+            <h3 className="font-semibold text-sm text-ink">
+              Requests for {patient.full_name}
+            </h3>
           </div>
           <button
             type="button"
             onClick={loadRequests}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-ink hover:bg-surface"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border text-xs font-medium text-ink hover:bg-surface"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh Status
+            <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
+            Refresh
           </button>
         </div>
 
         {requests.length === 0 ? (
-          <p className="text-sm text-muted py-6 text-center border border-dashed border-border rounded-xl">
-            No nurse hiring requests sent yet for {patient.full_name}. Select one of the 3 Bengaluru clinics above to
-            route a request to the Visiting Nurse portal.
+          <p className="text-xs text-muted py-3 text-center">
+            No nurse requests sent yet for {patient.full_name}.
           </p>
         ) : (
           <div className="space-y-3">

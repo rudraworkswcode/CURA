@@ -15,11 +15,11 @@ import {
 import { curaApi } from "../api/client";
 
 const CATEGORY_BADGE = {
-  allergen: "bg-red-100 text-red-800 border-red-200",
-  sodium: "bg-amber-100 text-amber-800 border-amber-200",
-  sugar: "bg-orange-100 text-orange-800 border-orange-200",
-  dye: "bg-purple-100 text-purple-800 border-purple-200",
-  binder: "bg-slate-100 text-slate-700 border-slate-200",
+  allergen: "bg-danger/15 text-danger border-danger/35",
+  sodium: "bg-warn/15 text-warn border-warn/35",
+  sugar: "bg-burnt/15 text-burnt border-burnt/35",
+  dye: "bg-purple-500/15 text-ink border-purple-500/35",
+  binder: "bg-surface text-muted border-border",
 };
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
@@ -28,7 +28,7 @@ const ALLOWED_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
 export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onDataMutated }) {
   const [profile, setProfile] = useState(null);
   const [catalog, setCatalog] = useState([]);
-  const [mode, setMode] = useState("manual");
+  const [mode, setMode] = useState("ocr");
   const [brandName, setBrandName] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [showAllOptions, setShowAllOptions] = useState(false);
@@ -390,7 +390,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                             >
                               <div className="flex flex-wrap items-center justify-between gap-1">
                                 <span className="font-semibold text-ink">{item.brand_name}</span>
-                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface border border-border text-muted">
                                   {item.dosage_form || "Tablet"}
                                 </span>
                               </div>
@@ -401,12 +401,12 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                                 <span>·</span>
                                 <span>{item.excipients.length} excipients</span>
                                 {item.is_jan_aushadhi && (
-                                  <span className="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 font-medium">
+                                  <span className="px-1.5 py-0.2 rounded bg-primary/15 text-primary font-medium">
                                     Jan Aushadhi
                                   </span>
                                 )}
                                 {item.is_nti_drug && (
-                                  <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 font-medium">
+                                  <span className="px-1.5 py-0.2 rounded bg-warn/15 text-warn font-medium">
                                     NTI
                                   </span>
                                 )}
@@ -542,7 +542,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
           )}
 
           {statusMessage && (
-            <div className="mt-4 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900">
+            <div className="mt-4 rounded-lg bg-safe/15 border border-safe/35 p-3 text-sm text-ink">
               {statusMessage}
             </div>
           )}
@@ -550,10 +550,10 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
           {errorState && (
             <div
               role="alert"
-              className="mt-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger space-y-1"
+              className="mt-4 rounded-lg bg-danger/15 border border-danger/35 p-3 text-sm text-danger space-y-1"
             >
               {errorState.code && (
-                <span className="inline-block text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-red-800 mr-2">
+                <span className="inline-block text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-danger/20 text-danger mr-2">
                   {errorState.code}
                 </span>
               )}
@@ -566,8 +566,8 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
               <div
                 className={`rounded-lg p-4 border ${
                   analysis.conflicts.length > 0
-                    ? "bg-red-50 border-red-300 text-red-900"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    ? "bg-danger/15 border-danger/35 text-ink"
+                    : "bg-safe/15 border-safe/35 text-ink"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -594,14 +594,14 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                   {analysis.conflicts.map((c) => (
                     <li
                       key={c.id}
-                      className="rounded-lg border border-red-200 bg-card p-3 text-sm flex items-start justify-between gap-3"
+                      className="rounded-lg border border-danger/35 bg-surface p-3 text-sm flex items-start justify-between gap-3"
                     >
                       <div>
                         <span
                           className={`inline-block text-xs font-semibold uppercase px-2 py-0.5 rounded mr-2 ${
                             c.severity === "critical"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-amber-100 text-amber-800"
+                              ? "bg-danger/20 text-danger"
+                              : "bg-warn/20 text-warn"
                           }`}
                         >
                           {c.severity} · {c.conflict_type.replaceAll("_", " ")}
@@ -632,12 +632,12 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                             x/day)
                           </span>
                           {med.is_jan_aushadhi && (
-                            <span className="text-xs px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-medium">
+                            <span className="text-xs px-2 py-0.5 rounded bg-primary/15 text-primary font-medium">
                               Jan Aushadhi
                             </span>
                           )}
                           {med.is_nti_drug && (
-                            <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">
+                            <span className="text-xs px-2 py-0.5 rounded bg-warn/15 text-warn font-medium">
                               NTI Drug
                             </span>
                           )}
@@ -647,7 +647,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                             type="button"
                             disabled={removingId === med.prescription_id}
                             onClick={() => handleRemovePrescription(med.prescription_id, med.brand_name)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-red-200 bg-card text-xs font-medium text-danger hover:bg-red-50 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-danger/35 bg-card text-xs font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             {removingId === med.prescription_id ? "Removing..." : "Remove"}
@@ -703,7 +703,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                     {poly.daily_excipient_sodium_mg} / {poly.daily_sodium_limit_mg} mg
                   </span>
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                <div className="h-2.5 w-full rounded-full bg-surface border border-border overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${
                       poly.sodium_limit_exceeded ? "bg-danger" : "bg-primary"
@@ -729,7 +729,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                   <span className="text-muted block mb-1">Allergenic Excipients in Regimen:</span>
                   <div className="flex flex-wrap gap-1">
                     {poly.flagged_allergens.map((a) => (
-                      <span key={a} className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-medium">
+                      <span key={a} className="px-2 py-0.5 rounded bg-danger/15 border border-danger/35 text-danger font-medium">
                         {a}
                       </span>
                     ))}
@@ -742,7 +742,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                   <span className="text-muted block mb-1">Synthetic Dyes in Regimen:</span>
                   <div className="flex flex-wrap gap-1">
                     {poly.flagged_dyes.map((d) => (
-                      <span key={d} className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-medium">
+                      <span key={d} className="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/35 text-ink font-medium">
                         {d}
                       </span>
                     ))}
@@ -755,25 +755,25 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                   <span className="font-medium text-ink">Active Conflict Flags</span>
                   <span
                     className={`px-2 py-0.5 rounded-full font-semibold ${
-                      unresolvedAlerts.length > 0 ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"
+                      unresolvedAlerts.length > 0 ? "bg-danger/20 text-danger" : "bg-safe/20 text-safe"
                     }`}
                   >
                     {unresolvedAlerts.length}
                   </span>
                 </div>
                 {unresolvedAlerts.length > 0 ? (
-                  <ul className="space-y-1.5 max-h-48 overflow-y-auto">
+                  <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                     {unresolvedAlerts.map((alert) => (
                       <li
                         key={alert.id}
-                        className="rounded-lg border border-red-200/80 bg-red-50/60 p-2 text-xs text-ink"
+                        className="rounded-lg border border-danger/30 bg-surface p-2.5 text-xs text-ink"
                       >
                         <div className="flex items-center gap-1.5 font-semibold">
                           <span
-                            className={`uppercase text-[10px] px-1.5 py-0.2 rounded ${
+                            className={`uppercase text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
                               alert.severity === "critical"
-                                ? "bg-red-200 text-red-900"
-                                : "bg-amber-200 text-amber-900"
+                                ? "bg-danger/20 text-danger"
+                                : "bg-warn/20 text-warn"
                             }`}
                           >
                             {alert.conflict_type.replaceAll("_", " ")}
@@ -805,7 +805,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
         </div>
 
         {statusMessage && (
-          <div className="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900">
+          <div className="mb-3 rounded-lg bg-safe/15 border border-safe/35 p-3 text-sm text-ink">
             {statusMessage}
           </div>
         )}
@@ -813,10 +813,10 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
         {errorState && (
           <div
             role="alert"
-            className="mb-3 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger space-y-1"
+            className="mb-3 rounded-lg bg-danger/15 border border-danger/35 p-3 text-sm text-danger space-y-1"
           >
             {errorState.code && (
-              <span className="inline-block text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-red-800 mr-2">
+              <span className="inline-block text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-danger/20 text-danger mr-2">
                 {errorState.code}
               </span>
             )}
@@ -854,7 +854,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                       disabled={isRemoving}
                       onClick={() => handleRemovePrescription(rx.id, rx.brand_name)}
                       aria-label={`Remove ${rx.brand_name}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-red-200 bg-card text-xs font-medium text-danger hover:bg-red-50 disabled:opacity-50 shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-danger/35 bg-card text-xs font-medium text-danger hover:bg-danger/10 disabled:opacity-50 shrink-0"
                     >
                       {isRemoving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                       {isRemoving ? "Removing..." : "Remove"}

@@ -35,12 +35,12 @@ const ROLE_LABELS = {
 
 const DEFAULT_TAB_BY_ROLE = {
   patient: "patient-home",
-  caregiver: "hire-nurse",
+  caregiver: "excipients",
   nurse: "nurse-inbox",
 };
 
 function defaultTabForRole(role) {
-  return DEFAULT_TAB_BY_ROLE[role] || "hire-nurse";
+  return DEFAULT_TAB_BY_ROLE[role] || "excipients";
 }
 
 function getCaregiverAddedPatientIds(user) {
@@ -230,8 +230,8 @@ export default function App() {
     }
     // Caregiver portal
     return [
-      { id: "hire-nurse", label: "Hire a Nurse (Bengaluru)" },
       { id: "excipients", label: "Excipient Engine" },
+      { id: "hire-nurse", label: "Hire a Nurse (Bengaluru)" },
       { id: "vitals", label: "Home Vitals" },
       { id: "timeline", label: "Care Timeline" },
       { id: "telegram", label: "Telegram Alerts" },
