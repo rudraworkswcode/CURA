@@ -1,0 +1,162 @@
+import React, { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import {
+  Activity,
+  ClipboardList,
+  FlaskConical,
+  Inbox,
+} from "lucide-react-native";
+import { NurseHeader } from "./src/components/NurseHeader";
+import { PatientPickerModal } from "./src/components/PatientPickerModal";
+import { SettingsModal } from "./src/components/SettingsModal";
+import { SplashIntro } from "./src/components/SplashIntro";
+import { NurseProvider, useNurse } from "./src/context/NurseContext";
+import { CareRequestsScreen } from "./src/screens/CareRequestsScreen";
+import { ExcipientAuditScreen } from "./src/screens/ExcipientAuditScreen";
+import { HandoffTimelineScreen } from "./src/screens/HandoffTimelineScreen";
+import { LoginScreen } from "./src/screens/LoginScreen";
+import { VitalsDriftScreen } from "./src/screens/VitalsDriftScreen";
+import { ThemeProvider, useTheme } from "./src/theme/ThemeContext";
+import { NurseTabParamList } from "./src/types/cura";
+
+const Tab = createBottomTabNavigator<NurseTabParamList>();
+
+function NurseShell() {
+  const insets = useSafeAreaInsets();
+  const { colors, isDark } = useTheme();
+  const { hydrated, activeNurse, pendingNurseRequests } = useNurse();
+  const [splashDone, setSplashDone] = useState(false);
+
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+      primary: colors.primary,
+      background: colors.surface,
+      card: colors.card,
+      text: colors.ink,
+      border: colors.border,
+      notification: colors.burnt,
+    },
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.surface }]}>
+      <StatusBar style={!splashDone ? "light" : isDark ? "light" : "dark"} />
+
+      {hydrated && !activeNurse && <LoginScreen />}
+
+      {hydrated && activeNurse && (
+        <>
+          <NurseHeader />
+          <View style={styles.navContainer}>
+            <NavigationContainer theme={navTheme}>
+              <Tab.Navigator
+                initialRouteName="Requests"
+                screenOptions={{
+                  headerShown: false,
+                  tabBarActiveTintColor: colors.primary,
+                  tabBarInactiveTintColor: colors.muted,
+                  tabBarStyle: {
+                    backgroundColor: colors.card,
+                    borderTopColor: colors.border,
+                    borderTopWidth: 1,
+                    height: 56 + Math.max(insets.bottom, 6),
+                    paddingBottom: Math.max(insets.bottom, 6),
+                    paddingTop: 5,
+                  },
+                  tabBarLabelStyle: {
+                    fontSize: 11,
+                    fontWeight: "700",
+                  },
+                }}
+              >
+                <Tab.Screen
+                  name="Requests"
+                  component={CareRequestsScreen}
+                  options={{
+                    tabBarLabel: "Requests",
+                    tabBarBadge:
+                      pendingNurseRequests > 0 ? pendingNurseRequests : undefined,
+                    tabBarBadgeStyle: {
+                      backgroundColor: colors.burnt,
+                      color: colors.white,
+                      fontSize: 10,
+                      fontWeight: "700",
+                    },
+                    tabBarIcon: ({ color, size }) => (
+                      <Inbox size={size - 2} color={color} />
+                    ),
+                  }}
+                />
+
+                <Tab.Screen
+                  name="Vitals"
+                  component={VitalsDriftScreen}
+                  options={{
+                    tabBarLabel: "Vitals",
+                    tabBarIcon: ({ color, size }) => (
+                      <Activity size={size - 2} color={color} />
+                    ),
+                  }}
+                />
+
+                <Tab.Screen
+                  name="Excipients"
+                  component={ExcipientAuditScreen}
+                  options={{
+                    tabBarLabel: "Excipients",
+                    tabBarIcon: ({ color, size }) => (
+                      <FlaskConical size={size - 2} color={color} />
+                    ),
+                  }}
+                />
+
+                <Tab.Screen
+                  name="Handoff"
+                  component={HandoffTimelineScreen}
+                  options={{
+                    tabBarLabel: "Handoff",
+                    tabBarIcon: ({ color, size }) => (
+                      <ClipboardList size={size - 2} color={color} />
+                    ),
+                  }}
+                />
+              </Tab.Navigator>
+            </NavigationContainer>
+          </View>
+          <PatientPickerModal />
+        </>
+      )}
+
+      <SettingsModal />
+
+      {!splashDone && <SplashIntro onFinish={() => setSplashDone(true)} />}
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <NurseProvider>
+          <NurseShell />
+        </NurseProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  navContainer: {
+    flex: 1,
+  },
+});

@@ -1,0 +1,372 @@
+import React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  ChevronDown,
+  Lock,
+  LogOut,
+  Moon,
+  RefreshCw,
+  SlidersHorizontal,
+  Sun,
+  WifiOff,
+} from "lucide-react-native";
+import { useNurse } from "../context/NurseContext";
+import { useTheme } from "../theme/ThemeContext";
+import { RADII } from "../theme/tokens";
+import { CuraWordmark } from "./CuraLogoMark";
+
+export function NurseHeader() {
+  const insets = useSafeAreaInsets();
+  const { colors, isDark, toggleTheme } = useTheme();
+  const {
+    activeNurse,
+    selectedPatient,
+    patients,
+    patientsLoading,
+    apiError,
+    health,
+    setPatientPickerOpen,
+    setSettingsOpen,
+    notifyDataMutated,
+    signOut,
+  } = useNurse();
+
+  const statusDotColor = apiError
+    ? colors.danger
+    : health
+    ? colors.safe
+    : colors.warn;
+
+  return (
+    <View style={{ backgroundColor: colors.card }}>
+      <View
+        style={[
+          styles.headerContainer,
+          {
+            paddingTop: Math.max(insets.top, 10) + 6,
+            backgroundColor: colors.card,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <View style={styles.topRow}>
+          <View style={styles.brandGroup}>
+            <CuraWordmark height={17} color={colors.ink} />
+            {activeNurse && (
+              <View
+                style={[
+                  styles.rolePill,
+                  {
+                    backgroundColor: colors.tiffanySoft,
+                    borderColor: colors.tiffany,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.rolePillText, { color: colors.ink }]}
+                  numberOfLines={1}
+                >
+                  {activeNurse.name}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.actionsGroup}>
+            <Pressable
+              onPress={() => notifyDataMutated()}
+              disabled={patientsLoading}
+              accessibilityLabel="Sync"
+              style={[
+                styles.iconButton,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              {patientsLoading ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <RefreshCw size={13} color={colors.muted} />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={toggleTheme}
+              accessibilityLabel="Theme"
+              style={[
+                styles.iconButton,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              {isDark ? (
+                <Sun size={14} color={colors.muted} />
+              ) : (
+                <Moon size={14} color={colors.muted} />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={() => setSettingsOpen(true)}
+              accessibilityLabel="Server"
+              style={[
+                styles.iconButton,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <SlidersHorizontal size={14} color={colors.muted} />
+              <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
+            </Pressable>
+
+            <Pressable
+              onPress={signOut}
+              accessibilityLabel="Sign out"
+              style={[
+                styles.signOutBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <LogOut size={13} color={colors.burnt} />
+              <Text style={[styles.signOutText, { color: colors.burnt }]}>Out</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={() => setPatientPickerOpen(true)}
+          accessibilityLabel="Select patient"
+          style={[
+            styles.patientSelector,
+            {
+              backgroundColor: colors.surface,
+              borderColor: selectedPatient?.dosage_locked ? colors.burnt : colors.border,
+            },
+          ]}
+        >
+          <Text
+            style={[styles.patientSelectorName, { color: colors.ink }]}
+            numberOfLines={1}
+          >
+            {selectedPatient
+              ? `${selectedPatient.full_name} · ${selectedPatient.age}`
+              : patientsLoading
+              ? "Syncing..."
+              : `Patients (${patients.length})`}
+          </Text>
+
+          <View style={styles.patientSelectorRight}>
+            {selectedPatient && (
+              <View
+                style={[
+                  styles.careModeBadge,
+                  {
+                    backgroundColor: selectedPatient.nurse_assisted_mode
+                      ? colors.tiffanySoft
+                      : colors.slateSoft,
+                    borderColor: selectedPatient.nurse_assisted_mode
+                      ? colors.tiffany
+                      : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.careModeBadgeText,
+                    {
+                      color: selectedPatient.nurse_assisted_mode
+                        ? colors.ink
+                        : colors.muted,
+                    },
+                  ]}
+                >
+                  {selectedPatient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}
+                </Text>
+              </View>
+            )}
+            <ChevronDown size={15} color={colors.muted} />
+          </View>
+        </Pressable>
+      </View>
+
+      {selectedPatient?.dosage_locked && (
+        <View style={[styles.dosageLockBanner, { backgroundColor: colors.burnt }]}>
+          <Lock size={13} color={colors.white} />
+          <Text style={[styles.dosageLockText, { color: colors.white }]} numberOfLines={1}>
+            LOCKED · {selectedPatient.doctor_name}
+          </Text>
+        </View>
+      )}
+
+      {Boolean(apiError) && (
+        <View
+          style={[
+            styles.apiErrorBanner,
+            { backgroundColor: colors.burntSoft, borderBottomColor: colors.burnt },
+          ]}
+        >
+          <WifiOff size={13} color={colors.burnt} />
+          <Text style={[styles.apiErrorText, { color: colors.burnt }]} numberOfLines={1}>
+            Offline
+          </Text>
+          <Pressable
+            onPress={() => notifyDataMutated()}
+            style={[styles.retryBtn, { backgroundColor: colors.burnt }]}
+          >
+            <Text style={[styles.retryBtnText, { color: colors.white }]}>Retry</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setSettingsOpen(true)}
+            style={[
+              styles.cfgBtn,
+              { borderColor: colors.burnt, backgroundColor: colors.card },
+            ]}
+          >
+            <Text style={[styles.cfgBtnText, { color: colors.burnt }]}>Server</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  headerContainer: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    gap: 8,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  brandGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    flex: 1,
+    minWidth: 0,
+  },
+  rolePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    flexShrink: 1,
+  },
+  rolePillText: {
+    fontSize: 11,
+    fontWeight: "700",
+    flexShrink: 1,
+  },
+  actionsGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  iconButton: {
+    width: 31,
+    height: 31,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    position: "absolute",
+    top: 4,
+    right: 4,
+  },
+  signOutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 31,
+    paddingHorizontal: 9,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+  },
+  signOutText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  patientSelector: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    gap: 8,
+  },
+  patientSelectorName: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  patientSelectorRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  careModeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+  },
+  careModeBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  dosageLockBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  dosageLockText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: "800",
+  },
+  apiErrorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    gap: 7,
+  },
+  apiErrorText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  retryBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.pill,
+  },
+  retryBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  cfgBtn: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+  },
+  cfgBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+});

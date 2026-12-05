@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CURA Nurse Mobile",
+    "slug": "cura-nurse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#0ABAB5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "CURA Nurse Mobile uses the camera to scan prescriptions and medicine strips for excipient safety checks.",
+        "NSPhotoLibraryUsageDescription": "CURA Nurse Mobile accesses your photo library to upload prescription or medicine strip images for excipient OCR."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0ABAB5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
