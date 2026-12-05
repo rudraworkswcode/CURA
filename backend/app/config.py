@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     supabase_key: str = ""
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     ocr_mock_fallback: bool = True
 
     telegram_bot_token: str = ""

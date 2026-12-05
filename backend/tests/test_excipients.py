@@ -260,6 +260,14 @@ def test_ocr_returns_structured_error_when_no_recognisable_drugs_found(client, m
     assert "Unknown Herbal Tonic XYZ" in unmatched_resp.json()["detail"]
 
 
+def test_ocr_upgrades_deprecated_gemini_model_to_flash_lite(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    api_key, model = ocr_service._resolve_gemini_config()
+    assert api_key == "test-gemini-key"
+    assert model == "gemini-3.5-flash-lite"
+
+
 def test_sulfite_allergy_detected_for_meenakshi(client):
     resp = client.post(
         f"/api/v1/patients/{MEENAKSHI_ID}/excipients/analyze",
