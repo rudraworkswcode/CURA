@@ -3,6 +3,157 @@ import { Loader2, MessageSquare, RotateCcw, Send, ShieldAlert, X } from "lucide-
 import { curaApi } from "../api/client";
 import { CuraLeafMark } from "./CuraLogoMark";
 
+function renderInlineMarkdown(text) {
+  const tokens = String(text || "").split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g);
+  return tokens.map((part, idx) => {
+    if (!part) return null;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-tiffany-soft/70 text-primary"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-ink/90">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAssistantMessage({ content }) {
+  const lines = String(content || "").replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  let listBuffer = null;
+  let paragraphBuffer = [];
+
+  function flushParagraph() {
+    if (paragraphBuffer.length > 0) {
+      blocks.push({ type: "paragraph", text: paragraphBuffer.join(" ") });
+      paragraphBuffer = [];
+    }
+  }
+
+  function flushList() {
+    if (listBuffer) {
+      blocks.push(listBuffer);
+      listBuffer = null;
+    }
+  }
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      flushParagraph();
+      flushList();
+      blocks.push({ type: "heading", level: headingMatch[1].length, text: headingMatch[2] });
+      continue;
+    }
+
+    const bulletMatch = line.match(/^(?:[-*•])\s+(.+)$/);
+    if (bulletMatch) {
+      flushParagraph();
+      if (!listBuffer || listBuffer.type !== "ul") {
+        flushList();
+        listBuffer = { type: "ul", items: [] };
+      }
+      listBuffer.items.push(bulletMatch[1]);
+      continue;
+    }
+
+    const orderedMatch = line.match(/^(\d+)[.)]\s+(.+)$/);
+    if (orderedMatch) {
+      flushParagraph();
+      if (!listBuffer || listBuffer.type !== "ol") {
+        flushList();
+        listBuffer = { type: "ol", items: [] };
+      }
+      listBuffer.items.push({ num: orderedMatch[1], text: orderedMatch[2] });
+      continue;
+    }
+
+    flushList();
+    paragraphBuffer.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+
+  return (
+    <div className="space-y-2.5 text-xs leading-relaxed text-ink">
+      {blocks.map((block, index) => {
+        if (block.type === "heading") {
+          return (
+            <div
+              key={index}
+              className={`font-semibold tracking-tight text-primary ${
+                index > 0 ? "pt-1.5 border-t border-border/50" : ""
+              } ${block.level === 1 ? "text-[13px]" : "text-xs"}`}
+            >
+              {renderInlineMarkdown(block.text)}
+            </div>
+          );
+        }
+
+        if (block.type === "ul") {
+          return (
+            <ul key={index} className="space-y-1.5">
+              {block.items.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-tiffany-deep mt-[6px] shrink-0" />
+                  <span className="flex-1 text-ink/90">{renderInlineMarkdown(item)}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+
+        if (block.type === "ol") {
+          return (
+            <ol key={index} className="space-y-1.5">
+              {block.items.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="font-mono text-[11px] font-semibold text-burnt mt-[1px] shrink-0">
+                    {item.num}.
+                  </span>
+                  <span className="flex-1 text-ink/90">{renderInlineMarkdown(item.text)}</span>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+
+        return (
+          <p key={index} className="text-ink/95 leading-relaxed">
+            {renderInlineMarkdown(block.text)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 const SUGGESTIONS_BY_ROLE = {
   visitor: [
     "What is CURA and how does it protect elders?",
@@ -102,7 +253,7 @@ export default function CuraAssistantWidget({
         <div
           role="dialog"
           aria-label="CURA AI Assistant"
-          className="mb-3 w-[min(92vw,380px)] h-[min(74dvh,520px)] rounded-3xl border border-border bg-card shadow-calm flex flex-col overflow-hidden animate-cura-in"
+          className="mb-3 w-[min(92vw,420px)] h-[min(78dvh,560px)] rounded-3xl border border-border bg-card shadow-calm flex flex-col overflow-hidden animate-cura-in"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-border bg-surface/80 flex items-center justify-between gap-2">
@@ -179,15 +330,19 @@ export default function CuraAssistantWidget({
                   className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-[88%] rounded-2xl px-3.5 py-3 text-xs leading-relaxed ${
                       m.role === "user"
-                        ? "bg-primary text-white rounded-br-sm"
+                        ? "bg-primary text-white rounded-br-sm whitespace-pre-wrap"
                         : "bg-surface border border-border text-ink rounded-bl-sm"
                     }`}
                   >
-                    {m.content}
+                    {m.role === "user" ? (
+                      m.content
+                    ) : (
+                      <FormattedAssistantMessage content={m.content} />
+                    )}
                     {m.role === "assistant" && m.modelUsed && (
-                      <div className="mt-1.5 pt-1 border-t border-border/60 text-[10px] font-mono text-muted flex items-center justify-between gap-2">
+                      <div className="mt-2 pt-1.5 border-t border-border/60 text-[10px] font-mono text-muted flex items-center justify-between gap-2">
                         <span>{m.modelUsed}</span>
                         {m.patientGrounded && <span>Patient context</span>}
                       </div>

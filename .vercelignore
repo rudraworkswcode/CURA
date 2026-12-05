@@ -5,3 +5,5 @@ docs
 frontend/node_modules
 frontend/dist
 requirements.txt
+*.mp4
+.DS_Store

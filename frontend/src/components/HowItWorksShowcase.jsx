@@ -14,27 +14,27 @@ import {
 const STEPS = [
   {
     id: "01",
-    title: "Capture prescriptions",
+    title: "Scan any prescription",
     summary:
-      "Upload a prescription photo for Gemini Vision OCR or enter Indian brand names manually against an OpenFDA/DailyMed-seeded registry.",
+      "Upload a prescription photo or enter a medicine name to record daily doses in seconds.",
   },
   {
     id: "02",
-    title: "Audit hidden excipients",
+    title: "Check hidden ingredients",
     summary:
-      "Inspect inactive binders, sugars, sodium, and dyes across active prescriptions. Conflicts escalate to the doctor via Telegram—never autonomous swaps.",
+      "Spot inactive fillers like sodium, lactose, or dyes early and alert your doctor before changing brands.",
   },
   {
     id: "03",
-    title: "Track vitals deterministically",
+    title: "Log vitals every day",
     summary:
-      "Caregivers and visiting nurses log BP, glucose, SpO2, and stock. Doctor-approved JSON rules evaluate every reading and lock unsafe dosages.",
+      "Track blood pressure, blood sugar, and oxygen safely using doctor-set limits instead of guesswork.",
   },
   {
     id: "04",
-    title: "Coordinate relief & handoffs",
+    title: "Share care with your nurse",
     summary:
-      "Switch effortlessly between Caregiver-Led and Nurse-Assisted modes, share shift handoffs, and keep doctors updated via Telegram.",
+      "Book a visiting nurse when needed and keep family caregivers synced with clear shift handoffs.",
   },
 ];
 
@@ -103,12 +103,12 @@ export default function HowItWorksShowcase() {
             How it works
           </div>
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mt-1">
-            Four calm steps from prescription to relief
+            Simple daily care, in four steps.
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-muted max-w-sm">
-          Select any step to test the clinical flow live—every rule stays deterministic and
-          doctor-supervised.
+          Click any step below to preview how CURA keeps daily medicines and vitals clear and
+          doctor-guided.
         </p>
       </div>
 
@@ -226,16 +226,16 @@ export default function HowItWorksShowcase() {
                           : "border-[#C86D4B] bg-[#C86D4B]/10 text-ink"
                       }`}
                     >
-                      Jan Aushadhi Levothyroxine 50mcg
+                      Eltroxin 50mcg (Levothyroxine)
                       <span
                         className={`ml-2 text-[10px] font-semibold uppercase tracking-wide ${
                           ocrVerified ? "text-[#2F7A6D]" : "text-[#C86D4B]"
                         }`}
                       >
-                        {ocrVerified ? "matched" : "ocr box"}
+                        {ocrVerified ? "matched" : "detected"}
                       </span>
                     </span>
-                    <span className="text-muted">· 1 tab OD</span>
+                    <span className="text-muted">· 1 tab daily</span>
                   </div>
                   <div className="text-[11px] text-muted">
                     2. Telma 40 (Telmisartan 40 mg) · 1 tab morning
@@ -246,8 +246,8 @@ export default function HowItWorksShowcase() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-muted">
                   {ocrVerified
-                    ? "Mapped to 4 inactive excipients in local JSON registry."
-                    : "Click to cross-check extracted brand against OpenFDA/DailyMed seed."}
+                    ? "Matched 4 inactive ingredients cleanly against safety records."
+                    : "Click to cross-check this medicine's inactive ingredients."}
                 </span>
                 <button
                   type="button"
@@ -261,12 +261,12 @@ export default function HowItWorksShowcase() {
                   {ocrVerified ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      Verified via OpenFDA/DailyMed
+                      Ingredients verified
                     </>
                   ) : (
                     <>
                       <FileScan className="w-3.5 h-3.5 text-[#C86D4B]" strokeWidth={1.75} />
-                      Verify via OpenFDA/DailyMed
+                      Check ingredients
                     </>
                   )}
                 </button>
@@ -364,7 +364,7 @@ export default function HowItWorksShowcase() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-medium text-ink">
                   <Activity className="w-4 h-4 text-[#2F7A6D]" strokeWidth={1.5} />
-                  Deterministic Sliding-Scale Evaluator
+                  Daily BP &amp; Sugar Check
                 </div>
                 <div className="inline-flex rounded-full border border-border bg-surface p-0.5 text-[11px]">
                   <button
@@ -387,7 +387,7 @@ export default function HowItWorksShowcase() {
                         : "text-muted hover:text-ink"
                     }`}
                   >
-                    High Breach (186/114)
+                    High Alert (186/114)
                   </button>
                 </div>
               </div>
@@ -414,7 +414,7 @@ export default function HowItWorksShowcase() {
                 <div className="flex justify-between font-mono text-[10px] text-muted">
                   <span>110 mmHg</span>
                   <span>Watch: 140</span>
-                  <span className="text-[#C86D4B]">Lock threshold: ≥ 180</span>
+                  <span className="text-[#C86D4B]">Alert threshold: ≥ 180</span>
                 </div>
               </div>
 
@@ -428,13 +428,13 @@ export default function HowItWorksShowcase() {
                 <div className="space-y-0.5 text-xs">
                   <div className="font-semibold text-ink">
                     {isDangerBp
-                      ? "Danger threshold breached — doses locked until Dr. review"
+                      ? "Alert limit crossed — pause and notify the doctor"
                       : isElevatedBp
-                      ? "BP Elevated Watch — continue scheduled dose, recheck in 1 hr"
+                      ? "Slightly high — stay on schedule and recheck in 1 hr"
                       : "Within doctor-approved baseline — continue normal schedule"}
                   </div>
                   <div className="text-muted">
-                    Evaluated strictly by JSON rule table · Zero LLM involvement
+                    Checked against fixed doctor rules — never AI-guessed
                   </div>
                 </div>
 
@@ -445,7 +445,7 @@ export default function HowItWorksShowcase() {
                       : "border-[#2F7A6D]/35 bg-card text-[#2F7A6D]"
                   }`}
                 >
-                  status: &quot;{isDangerBp ? "DOSAGE_LOCKED" : isElevatedBp ? "ADJUST_PER_SCALE" : "NORMAL"}&quot;
+                  {isDangerBp ? "DOCTOR REVIEW" : isElevatedBp ? "WATCH" : "NORMAL"}
                 </span>
               </div>
             </div>
@@ -508,7 +508,7 @@ export default function HowItWorksShowcase() {
                     ]
                   : [
                       "Morning doses confirmed by Priya Kulkarni",
-                      "Visiting Nurse endpoints paused (Caregiver-Led Mode)",
+                      "Visiting nurse access paused (Caregiver-Led Mode)",
                       "10-day vitals trend clear · Next check tomorrow 08:00",
                     ]
                 ).map((task) => (

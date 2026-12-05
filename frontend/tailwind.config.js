@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        surface: "var(--cura-surface)",
-        card: "var(--cura-card)",
+        surface: "rgb(var(--cura-surface-rgb) / <alpha-value>)",
+        card: "rgb(var(--cura-card-rgb) / <alpha-value>)",
         ink: "var(--cura-ink)",
         muted: "var(--cura-muted)",
         border: "var(--cura-border)",
-        primary: "var(--cura-primary)",
+        primary: "rgb(var(--cura-primary-rgb) / <alpha-value>)",
         "primary-soft": "var(--cura-primary-soft)",
-        tiffany: "var(--cura-tiffany)",
+        tiffany: "rgb(var(--cura-tiffany-rgb) / <alpha-value>)",
         "tiffany-deep": "var(--cura-tiffany-deep)",
         "tiffany-soft": "var(--cura-tiffany-soft)",
         burnt: "var(--cura-burnt)",

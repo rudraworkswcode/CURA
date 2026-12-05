@@ -3,16 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --cura-surface: #eef7f6;
+  --cura-surface: #e4f2f0;
+  --cura-surface-rgb: 228 242 240;
   --cura-card: #ffffff;
+  --cura-card-rgb: 255 255 255;
   --cura-ink: #072622;
-  --cura-muted: #42635e;
-  --cura-border: rgba(6, 78, 59, 0.12);
+  --cura-muted: #395954;
+  --cura-border: rgba(6, 78, 59, 0.16);
   --cura-primary: #0a8f8a;
-  --cura-primary-soft: #e0f6f4;
+  --cura-primary-rgb: 10 143 138;
+  --cura-primary-soft: #d7f1ee;
   --cura-tiffany: #81d8d0;
+  --cura-tiffany-rgb: 129 216 208;
   --cura-tiffany-deep: #0abab5;
-  --cura-tiffany-soft: rgba(129, 216, 208, 0.22);
+  --cura-tiffany-soft: rgba(129, 216, 208, 0.28);
   --cura-burnt: #be5103;
   --cura-burnt-soft: rgba(190, 81, 3, 0.1);
   --cura-safe: #15803d;
@@ -21,16 +25,20 @@
 }
 
 :root[data-theme="dark"] {
-  --cura-surface: #0e1b1a;
-  --cura-card: #132523;
+  --cura-surface: #0b1716;
+  --cura-surface-rgb: 11 23 22;
+  --cura-card: #112220;
+  --cura-card-rgb: 17 34 32;
   --cura-ink: #ecf8f6;
   --cura-muted: #98c7c0;
-  --cura-border: rgba(129, 216, 208, 0.16);
+  --cura-border: rgba(129, 216, 208, 0.2);
   --cura-primary: #0abab5;
+  --cura-primary-rgb: 10 186 181;
   --cura-primary-soft: rgba(129, 216, 208, 0.14);
   --cura-tiffany: #81d8d0;
+  --cura-tiffany-rgb: 129 216 208;
   --cura-tiffany-deep: #0abab5;
-  --cura-tiffany-soft: rgba(129, 216, 208, 0.16);
+  --cura-tiffany-soft: rgba(129, 216, 208, 0.18);
   --cura-burnt: #e06b16;
   --cura-burnt-soft: rgba(224, 107, 22, 0.16);
   --cura-safe: #4ade80;

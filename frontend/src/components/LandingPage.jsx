@@ -119,27 +119,27 @@ export default function LandingPage({
           </div>
         </div>
       )}
-      <div className="min-h-screen bg-surface text-ink relative overflow-x-hidden animate-cura-in">
+      <div className="min-h-screen flex flex-col bg-surface text-ink relative overflow-x-clip">
       {/* Subtle Tiffany & Burnt Orange ambient light */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-48 right-[-10%] w-[520px] h-[520px] rounded-full blur-3xl opacity-30"
-        style={{ background: "radial-gradient(circle, #81D8D0 0%, transparent 70%)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -bottom-56 left-[-10%] w-[460px] h-[460px] rounded-full blur-3xl opacity-15"
-        style={{ background: "radial-gradient(circle, #BE5103 0%, transparent 70%)" }}
-      />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div
+          className="absolute -top-48 right-[-10%] w-[520px] h-[520px] rounded-full blur-3xl opacity-30"
+          style={{ background: "radial-gradient(circle, #81D8D0 0%, transparent 70%)" }}
+        />
+        <div
+          className="absolute -bottom-56 left-[-10%] w-[460px] h-[460px] rounded-full blur-3xl opacity-15"
+          style={{ background: "radial-gradient(circle, #BE5103 0%, transparent 70%)" }}
+        />
+      </div>
 
       {/* Minimal Header with CURA SVG Logo */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-surface/85 border-b border-border">
-        <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-14 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-14 h-[76px] flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center shrink-0" aria-label="CURA home">
-            <CuraWordmark className="h-[22px] w-auto text-ink" />
+            <CuraWordmark className="h-7 sm:h-8 w-auto text-ink" />
           </a>
 
-          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-muted">
+          <nav className="hidden md:flex items-center gap-10 text-sm sm:text-[15px] font-medium text-muted">
             <a href="#what-is-cura" className="hover:text-ink transition-colors">
               Home
             </a>
@@ -154,20 +154,20 @@ export default function LandingPage({
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="w-8 h-8 rounded-full border border-border bg-card flex items-center justify-center text-muted hover:text-ink hover:border-tiffany transition-colors"
+              className="w-10 h-10 rounded-full border border-border bg-card flex items-center justify-center text-muted hover:text-ink hover:border-tiffany transition-colors"
             >
-              {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {theme === "dark" ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
             </button>
 
             <button
               type="button"
               onClick={() => onOpenAuth("login", "caregiver")}
-              className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-ink hover:border-tiffany transition-colors"
+              className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium text-ink hover:border-tiffany transition-colors"
             >
               Log in
             </button>
@@ -175,7 +175,7 @@ export default function LandingPage({
             <button
               type="button"
               onClick={() => onOpenAuth("signup", "caregiver")}
-              className="rounded-full bg-burnt text-white px-4 py-1.5 text-xs font-semibold shadow-burnt hover:opacity-95 transition-opacity"
+              className="rounded-full bg-burnt text-white px-5 py-2.5 text-sm font-semibold shadow-burnt hover:opacity-95 transition-opacity"
             >
               Sign up
             </button>
@@ -183,26 +183,26 @@ export default function LandingPage({
         </div>
       </header>
 
-      <main id="top" className="relative z-10">
+      <main id="top" className="relative z-10 flex-1 flex flex-col animate-cura-in">
         {/* 1. What CURA Is (Full-Viewport Hero with Interactive GradientBlinds Backdrop) */}
         <section
           id="what-is-cura"
-          className="relative min-h-[calc(100svh-4rem)] flex items-center py-10 sm:py-14 overflow-hidden"
+          className="relative min-h-[calc(100svh-4.75rem)] flex items-center py-10 sm:py-14 overflow-hidden"
         >
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 z-0 ${
-              theme === "dark" ? "opacity-70" : "opacity-90"
+              theme === "dark" ? "opacity-80" : "opacity-95"
             }`}
           >
             <GradientBlinds
               gradientColors={
                 theme === "dark"
-                  ? ["#0E1B1A", "#0A8F8A", "#0ABAB5"]
-                  : ["#EAF9F8", "#81D8D0", "#0ABAB5"]
+                  ? ["#0A1514", "#087F7A", "#0ABAB5"]
+                  : ["#CEEAE7", "#5AC8BF", "#078E89"]
               }
               lightMode={theme !== "dark"}
-              lightColor="#ffffff"
+              lightColor="#D8F0ED"
               angle={20}
               blindCount={10}
               blindMinWidth={90}
@@ -221,19 +221,19 @@ export default function LandingPage({
               style={{
                 background:
                   theme === "dark"
-                    ? "repeating-linear-gradient(110deg, rgba(10, 186, 181, 0.14) 0px, rgba(10, 186, 181, 0.04) 56px, transparent 56px, transparent 116px)"
-                    : "repeating-linear-gradient(110deg, rgba(10, 186, 181, 0.26) 0px, rgba(129, 216, 208, 0.08) 54px, rgba(255, 255, 255, 0) 55px, rgba(255, 255, 255, 0) 114px)",
+                    ? "repeating-linear-gradient(110deg, rgba(10, 186, 181, 0.18) 0px, rgba(10, 186, 181, 0.05) 56px, transparent 56px, transparent 116px)"
+                    : "repeating-linear-gradient(110deg, rgba(7, 142, 137, 0.3) 0px, rgba(90, 200, 191, 0.12) 54px, rgba(255, 255, 255, 0) 55px, rgba(255, 255, 255, 0) 114px)",
                 WebkitMaskImage:
-                  "linear-gradient(105deg, transparent 22%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 1) 78%)",
+                  "linear-gradient(105deg, transparent 18%, rgba(0, 0, 0, 0.5) 46%, rgba(0, 0, 0, 1) 76%)",
                 maskImage:
-                  "linear-gradient(105deg, transparent 22%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 1) 78%)",
+                  "linear-gradient(105deg, transparent 18%, rgba(0, 0, 0, 0.5) 46%, rgba(0, 0, 0, 1) 76%)",
               }}
             />
             <div
               className={`absolute inset-0 ${
                 theme === "dark"
                   ? "bg-gradient-to-r from-surface via-surface/75 to-surface/20"
-                  : "bg-gradient-to-r from-surface via-surface/40 to-transparent"
+                  : "bg-gradient-to-r from-surface/85 via-surface/35 to-transparent"
               }`}
             />
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-surface" />
@@ -289,7 +289,13 @@ export default function LandingPage({
 
             {/* Right Column: Minimalist Role Entry Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-border bg-card/90 backdrop-blur-md p-6 sm:p-7 shadow-calm">
+              <div
+                className={`rounded-3xl backdrop-blur-lg p-6 sm:p-7 ${
+                  theme === "dark"
+                    ? "border border-transparent bg-[#0D1E1D]/60 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.55)]"
+                    : "border border-primary/25 bg-[#D4ECE9]/55 shadow-[0_22px_55px_-20px_rgba(6,78,59,0.22)]"
+                }`}
+              >
                 <div className="flex items-center justify-between gap-3 pb-5 border-b border-border">
                   <div>
                     <div className="text-[11px] uppercase tracking-[0.14em] text-burnt font-semibold">
@@ -304,7 +310,7 @@ export default function LandingPage({
                   <div
                     role="tablist"
                     aria-label="Authentication mode"
-                    className="inline-flex items-center rounded-full border border-border bg-surface p-0.5"
+                    className="inline-flex items-center rounded-full border border-border bg-surface/70 p-0.5"
                   >
                     <button
                       type="button"
@@ -335,7 +341,7 @@ export default function LandingPage({
                   </div>
                 </div>
 
-                <div className="divide-y divide-border/70">
+                <div className="divide-y divide-border">
                   {ROLE_CARDS.map((card) => {
                     const Icon = card.icon;
                     return (
@@ -346,8 +352,8 @@ export default function LandingPage({
                         className="w-full py-4 first:pt-5 last:pb-1 flex items-center justify-between gap-4 text-left group"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-10 h-10 rounded-full bg-tiffany-soft text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                            <Icon className="w-4 h-4" />
+                          <div className="w-11 h-11 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                            <Icon className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm sm:text-[15px] font-semibold text-ink">
@@ -405,8 +411,8 @@ export default function LandingPage({
                   className="rounded-3xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between gap-6 hover:border-tiffany transition-colors"
                 >
                   <div className="space-y-3">
-                    <div className="w-10 h-10 rounded-full bg-tiffany-soft text-primary flex items-center justify-center">
-                      <Icon className="w-4 h-4" />
+                    <div className="w-11 h-11 rounded-full bg-tiffany-soft text-primary flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
                     </div>
                     <h3 className="text-lg font-semibold text-ink">{card.title}</h3>
                     <p className="text-sm text-muted leading-relaxed">
@@ -414,7 +420,7 @@ export default function LandingPage({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-4 border-t border-border/70">
+                  <div className="flex items-center justify-between pt-4 border-t border-border">
                     <button
                       type="button"
                       onClick={() => onOpenAuth("login", card.role)}
@@ -439,7 +445,7 @@ export default function LandingPage({
         </div>
 
         {/* Official Full-Width Teal Footer */}
-        <footer className="bg-[#065A56] text-white border-t border-[#0A706B]">
+        <footer className="mt-auto bg-[#065A56] text-white border-t border-[#0A706B]">
           <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-14 py-12 sm:py-14 space-y-10">
             <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               {/* Brand & Official Info */}
