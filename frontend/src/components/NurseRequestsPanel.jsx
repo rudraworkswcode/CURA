@@ -17,7 +17,7 @@ import {
 import { curaApi } from "../api/client";
 
 const CLINIC_FILTER_OPTIONS = [
-  { id: "", label: "All 3 Bengaluru Clinics" },
+  { id: "", label: "All 3 Clinics" },
   { id: "nightingales-bengaluru", label: "Nightingales Home Health Services" },
   { id: "portea-bengaluru", label: "Portea Medical Care Bengaluru" },
   { id: "anvayaa-bengaluru", label: "Anvayaa Senior & Elder Care" },
@@ -72,13 +72,13 @@ export default function NurseRequestsPanel({
         response_note:
           customNote ||
           (decision === "confirmed"
-            ? `Confirmed by ${nurseName || req.nurse_name}. Ready for ${req.shift_type} in ${req.locality}.`
-            : "Unable to accept this slot; please choose an alternate shift."),
+            ? `Confirmed by ${nurseName || req.nurse_name}.`
+            : "Slot unavailable."),
       });
       setNotice(
         decision === "confirmed"
-          ? `Confirmed ${updated.patient_name}'s assignment (${updated.clinic_name}). Caregiver portal & Nurse-Assisted Mode updated immediately.`
-          : `Declined request for ${updated.patient_name}. Caregiver portal updated.`,
+          ? `Confirmed ${updated.patient_name} (${updated.clinic_name}).`
+          : `Declined ${updated.patient_name}.`,
       );
       await loadRequests();
       onDataMutated(updated);
@@ -93,84 +93,89 @@ export default function NurseRequestsPanel({
   const confirmedCount = requests.filter((r) => r.status === "confirmed").length;
 
   return (
-    <div className="space-y-6">
-      {/* Nurse Portal Banner */}
-      <section className="rounded-2xl bg-card border border-border p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-tiffany-soft text-primary flex items-center justify-center shrink-0">
+    <div className="space-y-5">
+      {/* Compact Header */}
+      <section className="rounded-2xl bg-card border-2 border-[#BE5103]/20 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#FFF0E4] text-[#BE5103] flex items-center justify-center shrink-0">
             <Inbox className="w-5 h-5" />
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-ink">Incoming Caregiver Requests (Bengaluru Clinics)</h2>
-            <p className="text-xs text-muted mt-0.5">
-              Review care requests routed from family caregivers. Confirming an assignment immediately updates the
-              Caregiver portal and activates Nurse-Assisted Mode.
-            </p>
-          </div>
+          <h2 className="text-xl font-bold text-ink">Care Requests</h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-semibold">
+        <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          <span className="px-3.5 py-2 rounded-xl bg-[#FFF0E4] border border-[#BE5103]/30 text-[#9A3F02] font-bold">
             {pendingCount} Pending
           </span>
-          <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-semibold">
+          <span className="px-3.5 py-2 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold">
             {confirmedCount} Confirmed
           </span>
           <button
             type="button"
             onClick={loadRequests}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink hover:border-tiffany"
+            className="cura-btn-secondary"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
         </div>
       </section>
 
       {notice && (
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-sm text-emerald-900 flex items-center justify-between gap-2">
+        <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900 flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-safe shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-safe shrink-0" />
             {notice}
           </span>
-          <button type="button" onClick={() => setNotice("")} className="text-xs text-emerald-700 hover:underline">
+          <button
+            type="button"
+            onClick={() => setNotice("")}
+            className="min-h-[38px] px-3 py-1 rounded-lg border border-emerald-400 text-xs font-bold hover:bg-emerald-100"
+          >
             Dismiss
           </button>
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</div>
+        <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-sm font-semibold text-danger">
+          {error}
+        </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Large Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-border bg-card p-1 text-xs">
+        <div className="flex flex-wrap gap-2">
           {[
             { id: "all", label: "All Requests" },
             { id: "pending", label: "Pending" },
             { id: "confirmed", label: "Confirmed" },
             { id: "declined", label: "Declined" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full font-medium transition-colors ${
-                statusFilter === tab.id ? "bg-primary text-white" : "text-muted hover:text-ink"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ].map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all active:scale-[0.98] ${
+                  active
+                    ? "bg-[#BE5103] border-[#BE5103] text-white shadow-sm"
+                    : "bg-card border-[#BE5103]/30 text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         <select
           value={clinicFilter}
           onChange={(e) => setClinicFilter(e.target.value)}
           aria-label="Filter requests by Bengaluru clinic"
-          className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-ink"
+          className="cura-input w-auto min-w-[230px]"
         >
           {CLINIC_FILTER_OPTIONS.map((opt) => (
             <option key={opt.id || "all"} value={opt.id}>
@@ -182,12 +187,9 @@ export default function NurseRequestsPanel({
 
       {/* Request Cards */}
       {requests.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center space-y-2">
-          <Stethoscope className="w-7 h-7 text-muted mx-auto" />
-          <p className="text-sm font-medium text-ink">No matching care requests in this filter.</p>
-          <p className="text-xs text-muted">
-            When a caregiver submits a Bengaluru nurse booking request, it routes here immediately.
-          </p>
+        <div className="rounded-2xl border-2 border-dashed border-[#BE5103]/25 bg-card p-10 text-center space-y-2">
+          <Stethoscope className="w-7 h-7 text-[#BE5103] mx-auto" />
+          <p className="text-base font-semibold text-ink">No matching requests.</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -198,20 +200,24 @@ export default function NurseRequestsPanel({
             return (
               <article
                 key={req.id}
-                className={`rounded-2xl border bg-card p-5 shadow-sm space-y-4 ${
-                  isPending ? "border-amber-300" : isConfirmed ? "border-emerald-300" : "border-border"
+                className={`rounded-2xl border-2 bg-card p-5 shadow-sm space-y-4 ${
+                  isPending
+                    ? "border-[#BE5103]/55"
+                    : isConfirmed
+                    ? "border-emerald-400"
+                    : "border-[#BE5103]/20"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <span
-                        className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold ${
+                        className={`inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-lg font-bold ${
                           isPending
-                            ? "bg-amber-100 text-amber-900"
+                            ? "bg-[#FFF0E4] text-[#9A3F02] border border-[#BE5103]/30"
                             : isConfirmed
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-slate-100 text-slate-700"
+                            ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                            : "bg-stone-100 text-stone-700 border border-stone-300"
                         }`}
                       >
                         {isPending ? (
@@ -223,34 +229,34 @@ export default function NurseRequestsPanel({
                         )}
                         {req.status.toUpperCase()}
                       </span>
-                      <h3 className="text-base font-semibold text-ink">{req.patient_name}</h3>
-                      <span className="text-xs text-muted">
-                        Requested by <strong className="text-ink">{req.caregiver_name}</strong>
+                      <h3 className="text-lg font-bold text-ink">{req.patient_name}</h3>
+                      <span className="text-sm text-muted">
+                        by <strong className="text-ink">{req.caregiver_name}</strong>
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <Building2 className="w-3.5 h-3.5 text-primary" />
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4 text-[#BE5103]" />
                         {req.clinic_name}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <User className="w-3.5 h-3.5 text-primary" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <User className="w-4 h-4 text-[#BE5103]" />
                         {req.nurse_name}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-primary" />
-                        {req.locality}, Bengaluru
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#BE5103]" />
+                        {req.locality}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-primary" />
-                        Starts {req.start_date}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 text-[#BE5103]" />
+                        {req.start_date}
                       </span>
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <div className="text-sm font-bold text-ink">
+                    <div className="text-base font-bold text-ink">
                       ₹{req.rate_inr} / {req.rate_unit}
                     </div>
                     <div className="text-xs text-muted">
@@ -259,60 +265,56 @@ export default function NurseRequestsPanel({
                   </div>
                 </div>
 
-                {/* Patient Clinical Snapshot */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-xl border border-border bg-surface/60 p-3 space-y-1.5">
-                    <div className="font-semibold text-ink">Patient Safety Snapshot</div>
+                {/* Compact Clinical Snapshot */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-xl border border-border bg-surface p-3.5 space-y-1">
                     <div className="text-muted">
                       Conditions:{" "}
                       <strong className="text-ink">{req.patient_conditions.join(", ") || "None"}</strong>
                     </div>
-                    <div className="flex items-center gap-1.5 text-danger font-medium">
-                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-danger font-semibold">
+                      <ShieldAlert className="w-4 h-4 shrink-0" />
                       Allergies: {req.patient_allergies.length ? req.patient_allergies.join(", ") : "None"}
                     </div>
-                    {req.care_notes && <p className="text-muted pt-1">{req.care_notes}</p>}
+                    {req.care_notes && <p className="text-xs text-muted pt-1">{req.care_notes}</p>}
                   </div>
 
-                  <div className="rounded-xl border border-border bg-surface/60 p-3 space-y-1.5">
-                    <div className="font-semibold text-ink">Linked Treating Doctors</div>
+                  <div className="rounded-xl border border-border bg-surface p-3.5 space-y-1.5">
+                    <div className="text-xs font-bold uppercase text-muted">Doctors</div>
                     {(req.treating_doctors || []).length === 0 ? (
-                      <p className="text-muted">No treating doctors attached.</p>
+                      <p className="text-xs text-muted">None linked.</p>
                     ) : (
-                      <div className="space-y-1.5">
-                        {req.treating_doctors.map((doc, idx) => (
-                          <div key={`${doc.name}-${idx}`} className="flex items-center justify-between gap-2">
-                            <span>
-                              <strong className="text-ink">{doc.name}</strong> ·{" "}
-                              <span className="text-muted">{doc.specialty}</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-primary font-medium whitespace-nowrap">
-                              <Phone className="w-3 h-3" />
-                              {doc.phone}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      req.treating_doctors.map((doc, idx) => (
+                        <div key={`${doc.name}-${idx}`} className="flex items-center justify-between gap-2 text-xs">
+                          <span>
+                            <strong className="text-ink">{doc.name}</strong> · {doc.specialty}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[#9A3F02] font-semibold whitespace-nowrap">
+                            <Phone className="w-3.5 h-3.5" />
+                            {doc.phone}
+                          </span>
+                        </div>
+                      ))
                     )}
                   </div>
                 </div>
 
-                {/* Nurse Action Bar */}
+                {/* Large Nurse Action Bar */}
                 {isPending ? (
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-border">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 border-t border-border">
                     <input
                       type="text"
                       value={noteById[req.id] || ""}
                       onChange={(e) => setNoteById((prev) => ({ ...prev, [req.id]: e.target.value }))}
-                      placeholder="Optional arrival / confirmation note for caregiver (e.g. Arriving 08:30 AM)..."
-                      className="flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-xs text-ink"
+                      placeholder="Optional arrival / confirmation note..."
+                      className="cura-input flex-1"
                     />
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2.5 shrink-0">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleRespond(req, "declined")}
-                        className="px-3.5 py-2 rounded-xl border border-red-200 bg-card text-xs font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
+                        className="cura-btn-danger min-h-[48px] px-5"
                       >
                         Decline
                       </button>
@@ -320,41 +322,41 @@ export default function NurseRequestsPanel({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleRespond(req, "confirmed")}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:opacity-95 disabled:opacity-50"
+                        className="cura-btn-primary min-h-[48px] px-6"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-4 h-4" />
                         {isBusy ? "Updating..." : "Confirm Assignment"}
                       </button>
                     </div>
                   </div>
                 ) : isConfirmed ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
-                    <div className="text-xs text-emerald-800">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
+                    <div className="text-sm text-emerald-900 font-medium">
                       Confirmed by <strong>{req.responded_by || req.nurse_name}</strong>
                       {req.response_note ? ` — "${req.response_note}"` : ""}
                     </div>
                     {onOpenPatientRounds &&
                       ((req.responded_by || "").trim().toLowerCase() === (nurseName || "").trim().toLowerCase() ||
                         acceptedPatientIds.includes(req.patient_id)) && (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <button
                             type="button"
                             onClick={() => onOpenPatientRounds(req.patient_id, "vitals")}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tiffany-soft text-ink text-xs font-semibold hover:bg-tiffany/30"
+                            className="cura-btn-primary"
                           >
-                            Clinical Vitals &amp; Drift <ArrowRight className="w-3.5 h-3.5" />
+                            Clinical Vitals &amp; Drift <ArrowRight className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenPatientRounds(req.patient_id, "excipients")}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
+                            className="cura-btn-secondary"
                           >
                             Excipient Audit
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenPatientRounds(req.patient_id, "handoff")}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface text-ink text-xs font-medium hover:border-tiffany"
+                            className="cura-btn-secondary"
                           >
                             Shift Handoff
                           </button>
@@ -363,7 +365,7 @@ export default function NurseRequestsPanel({
                   </div>
                 ) : (
                   req.response_note && (
-                    <div className="text-xs text-muted pt-2 border-t border-border">
+                    <div className="text-sm text-muted pt-2 border-t border-border">
                       Note: {req.response_note}
                     </div>
                   )

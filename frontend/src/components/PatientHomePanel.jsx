@@ -35,7 +35,7 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
         if (vitRes.status === "fulfilled") setVitals(vitRes.value);
         if (reqsRes.status === "fulfilled") setNurseRequests(reqsRes.value.requests || []);
         const firstErr = results.find((r) => r.status === "rejected");
-        if (firstErr) setError(firstErr.reason?.message || "Some care details could not be loaded.");
+        if (firstErr) setError(firstErr.reason?.message || "Failed to load data.");
       } finally {
         if (active) setLoading(false);
       }
@@ -54,8 +54,8 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
 
   if (loading && !profile && !vitals) {
     return (
-      <section className="bg-card border border-border rounded-2xl p-8 text-center text-sm text-muted shadow-sm">
-        Loading {patient.full_name}&apos;s daily care plan...
+      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-8 text-center text-base font-medium text-muted shadow-sm">
+        Loading...
       </section>
     );
   }
@@ -63,123 +63,131 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
   if (view === "vitals") {
     const danger = vitals?.sliding_scale_rules?.rules_json?.danger_thresholds;
     return (
-      <div className="space-y-6">
-        <section className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Activity className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold text-ink">My Recent Readings</h2>
-            </div>
-            <span className="text-xs text-muted">
-              Supervised by <strong className="text-ink">{patient.doctor_name}</strong>
+      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Activity className="w-5 h-5 text-[#BE5103]" />
+            <h2 className="text-xl font-bold text-ink">My Recent Readings</h2>
+          </div>
+          <span className="text-sm font-semibold text-[#9A3F02] bg-[#FFF0E4] px-3 py-1 rounded-xl border border-[#BE5103]/25">
+            {patient.doctor_name}
+          </span>
+        </div>
+
+        {danger && (
+          <div className="rounded-xl bg-[#FFF0E4] border-2 border-[#BE5103]/25 px-4 py-3.5 text-sm text-ink font-medium flex flex-wrap gap-x-6 gap-y-1">
+            <span>
+              BP &lt; <strong>{danger.max_systolic_bp}/{danger.max_diastolic_bp}</strong> mmHg
+            </span>
+            <span>
+              Sugar <strong>{danger.min_fasting_glucose}–{danger.max_fasting_glucose}</strong> mg/dL
+            </span>
+            <span>
+              SpO2 ≥ <strong>{danger.min_spo2_percent}%</strong>
             </span>
           </div>
+        )}
 
-          {danger && (
-            <div className="rounded-xl bg-tiffany-soft/60 border border-tiffany/50 p-4 text-xs sm:text-sm text-ink space-y-1">
-              <p className="font-semibold">Doctor's Safe Home Ranges</p>
-              <p className="text-muted">
-                Blood Pressure: below {danger.max_systolic_bp}/{danger.max_diastolic_bp} mmHg · Fasting Sugar:{" "}
-                {danger.min_fasting_glucose}–{danger.max_fasting_glucose} mg/dL · Oxygen (SpO2):{" "}
-                {danger.min_spo2_percent}% or higher.
-              </p>
-            </div>
-          )}
+        {error && <div className="text-sm font-medium text-danger">{error}</div>}
 
-          {error && <div className="text-sm text-danger">{error}</div>}
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border text-xs text-muted uppercase">
-                  <th className="py-2.5 pr-3">Date</th>
-                  <th className="py-2.5 pr-3">Blood Pressure</th>
-                  <th className="py-2.5 pr-3">Fasting Sugar</th>
-                  <th className="py-2.5 pr-3">SpO2</th>
-                  <th className="py-2.5">Doctor Guidance</th>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm sm:text-base text-left border-collapse">
+            <thead>
+              <tr className="border-b-2 border-[#BE5103]/20 text-xs text-muted uppercase">
+                <th className="py-3 pr-4">Date</th>
+                <th className="py-3 pr-4">BP</th>
+                <th className="py-3 pr-4">Sugar</th>
+                <th className="py-3 pr-4">SpO2</th>
+                <th className="py-3">Guidance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(vitals?.logs || []).length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-muted">
+                    No readings yet.
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {(vitals?.logs || []).slice(0, 10).map((log) => (
-                  <tr key={log.id} className="border-b border-border/60 last:border-0">
-                    <td className="py-2.5 pr-3 text-xs text-muted whitespace-nowrap">
+              ) : (
+                (vitals?.logs || []).slice(0, 10).map((log) => (
+                  <tr key={log.id} className="border-b border-border/70 last:border-0">
+                    <td className="py-3 pr-4 text-sm text-muted whitespace-nowrap">
                       {new Date(log.recorded_at).toLocaleDateString()}
                     </td>
-                    <td className="py-2.5 pr-3 font-semibold text-ink">
+                    <td className="py-3 pr-4 font-bold text-ink">
                       {log.systolic_bp}/{log.diastolic_bp} mmHg
                     </td>
-                    <td className="py-2.5 pr-3">{log.fasting_glucose_mg_dl} mg/dL</td>
-                    <td className="py-2.5 pr-3">{log.spo2_percent}%</td>
-                    <td className="py-2.5 text-xs text-muted">{log.dosage_instruction}</td>
+                    <td className="py-3 pr-4">{log.fasting_glucose_mg_dl} mg/dL</td>
+                    <td className="py-3 pr-4">{log.spo2_percent}%</td>
+                    <td className="py-3 text-sm text-muted">{log.dosage_instruction}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     );
   }
 
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</div>
+        <div className="rounded-xl border-2 border-red-300 bg-red-50 p-3.5 text-sm font-medium text-danger">
+          {error}
+        </div>
       )}
 
-      {/* Patient Calm Summary Cards */}
+      {/* Clean Senior-Friendly Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-muted">
-            <HeartPulse className="w-4 h-4 text-primary" />
-            Latest Vitals Check
+        <div className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 shadow-sm space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#9A3F02]">
+            <HeartPulse className="w-5 h-5 text-[#BE5103]" />
+            Latest Vitals
           </div>
           {latestVital ? (
             <>
-              <div className="text-2xl font-bold text-ink">
+              <div className="text-3xl font-bold text-ink">
                 {latestVital.systolic_bp}/{latestVital.diastolic_bp}{" "}
-                <span className="text-xs font-normal text-muted">mmHg</span>
+                <span className="text-sm font-normal text-muted">mmHg</span>
               </div>
-              <div className="text-xs text-muted">
-                Sugar: <strong className="text-ink">{latestVital.fasting_glucose_mg_dl} mg/dL</strong> · SpO2:{" "}
+              <div className="text-sm text-muted">
+                Sugar: <strong className="text-ink">{latestVital.fasting_glucose_mg_dl}</strong> · SpO2:{" "}
                 <strong className="text-ink">{latestVital.spo2_percent}%</strong>
               </div>
-              <p className="text-xs text-primary pt-1">{latestVital.dosage_instruction}</p>
             </>
           ) : (
-            <p className="text-sm text-muted">No vitals logged yet.</p>
+            <p className="text-base text-muted">No readings yet.</p>
           )}
         </div>
 
-        <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-muted">
-            <Pill className="w-4 h-4 text-primary" />
+        <div className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 shadow-sm space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#9A3F02]">
+            <Pill className="w-5 h-5 text-[#BE5103]" />
             Daily Medicines
           </div>
-          <div className="text-2xl font-bold text-ink">
-            {activeMeds.length} <span className="text-xs font-normal text-muted">active</span>
+          <div className="text-3xl font-bold text-ink">
+            {activeMeds.length} <span className="text-sm font-normal text-muted">active</span>
           </div>
-          <div className="text-xs text-muted">
-            Known allergies:{" "}
+          <div className="text-sm text-muted">
+            Allergies:{" "}
             <strong className="text-danger">
               {patient.allergies.length ? patient.allergies.join(", ") : "None"}
             </strong>
           </div>
-          {alerts.length > 0 ? (
-            <p className="text-xs text-danger font-medium pt-1">
-              {alerts.length} ingredient note(s) sent to {patient.doctor_name}. Do not alter doses on your own.
+          {alerts.length > 0 && (
+            <p className="text-sm text-danger font-semibold">
+              {alerts.length} flag(s) sent to {patient.doctor_name}.
             </p>
-          ) : (
-            <p className="text-xs text-safe font-medium pt-1">All listed medicines cleared for your profile.</p>
           )}
         </div>
 
-        <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-muted">
-            <Stethoscope className="w-4 h-4 text-primary" />
-            My Care Team
+        <div className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 shadow-sm space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#9A3F02]">
+            <Stethoscope className="w-5 h-5 text-[#BE5103]" />
+            Care Team
           </div>
-          <div className="text-xs space-y-1 text-muted">
+          <div className="text-sm space-y-1 text-muted">
             <div>
               Doctor: <strong className="text-ink">{patient.doctor_name}</strong>
             </div>
@@ -188,66 +196,61 @@ export default function PatientHomePanel({ patient, view = "overview", refreshKe
             </div>
           </div>
           {confirmedNurse ? (
-            <div className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-900">
-              <div className="font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-safe" />
+            <div className="rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-2 text-sm text-emerald-900 font-medium">
+              <div className="font-bold flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-safe" />
                 {confirmedNurse.nurse_name}
               </div>
-              <div className="opacity-85">
-                {confirmedNurse.clinic_name} · {confirmedNurse.shift_type}
-              </div>
+              <div className="text-xs opacity-85">{confirmedNurse.clinic_name}</div>
             </div>
           ) : pendingNurse ? (
-            <div className="mt-2 rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-900">
-              <div className="font-semibold flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                Nurse Request Pending
+            <div className="rounded-xl bg-[#FFF0E4] border border-[#BE5103]/30 px-3 py-2 text-sm text-[#9A3F02] font-medium">
+              <div className="font-bold flex items-center gap-1.5">
+                <Clock className="w-4 h-4" />
+                Nurse Pending
               </div>
-              <div className="opacity-85">
-                {pendingNurse.nurse_name} ({pendingNurse.clinic_name})
-              </div>
+              <div className="text-xs">{pendingNurse.nurse_name}</div>
             </div>
           ) : (
-            <div className="mt-2 rounded-xl bg-surface border border-border p-2.5 text-xs text-muted flex items-center gap-1.5">
-              <UserCheck className="w-3.5 h-3.5 text-primary" />
-              {patient.nurse_assisted_mode ? "Visiting Nurse care active" : "Caregiver-Led home care"}
+            <div className="rounded-xl bg-surface border border-border px-3 py-2 text-sm text-ink font-medium flex items-center gap-1.5">
+              <UserCheck className="w-4 h-4 text-[#BE5103]" />
+              {patient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}
             </div>
           )}
         </div>
       </div>
 
       {/* Patient Read-Only Medication Schedule */}
-      <section className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold text-ink">My Current Medicines</h2>
-            <p className="text-xs text-muted">
-              Read-only schedule maintained by your caregiver and supervising doctor.
-            </p>
-          </div>
+          <h2 className="text-xl font-bold text-ink">My Current Medicines</h2>
           {alerts.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-xs font-medium text-danger">
-              <ShieldAlert className="w-3.5 h-3.5" />
-              Doctor reviewing {alerts.length} ingredient flag(s)
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-danger">
+              <ShieldAlert className="w-4 h-4" />
+              {alerts.length} doctor review flag(s)
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {activeMeds.map((rx) => (
-            <div key={rx.id} className="rounded-xl border border-border bg-surface/60 p-4 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-base text-ink">{rx.brand_name}</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-tiffany-soft text-ink font-medium">
-                  {rx.doses_per_day}x daily
-                </span>
+        {activeMeds.length === 0 ? (
+          <p className="text-base text-muted py-4">No active medicines listed.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeMeds.map((rx) => (
+              <div key={rx.id} className="rounded-xl border-2 border-[#BE5103]/20 bg-surface p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-base text-ink">{rx.brand_name}</span>
+                  <span className="text-xs px-3 py-1 rounded-lg bg-[#FFF0E4] border border-[#BE5103]/30 text-[#9A3F02] font-bold">
+                    {rx.doses_per_day}x / day
+                  </span>
+                </div>
+                <div className="text-sm text-muted">
+                  <strong className="text-ink">{rx.active_salt}</strong> · {rx.strength}
+                </div>
               </div>
-              <div className="text-xs text-muted">
-                Active ingredient: <strong className="text-ink">{rx.active_salt}</strong> ({rx.strength})
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

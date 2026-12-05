@@ -17,7 +17,6 @@ export default function PatientOnboarding({
 }) {
   const isPatientRole = authUser.role === "patient";
 
-  // Explicit empty state — never assume or pre-fill arbitrary values
   const [fullName, setFullName] = useState(isPatientRole ? authUser.name || "" : "");
   const [age, setAge] = useState(isPatientRole && authUser.age ? String(authUser.age) : "");
   const [city, setCity] = useState(isPatientRole ? authUser.city || "" : "");
@@ -33,7 +32,7 @@ export default function PatientOnboarding({
     isPatientRole ? "" : authUser.name || ""
   );
   const [sodiumLimit, setSodiumLimit] = useState("");
-  const [careModeChoice, setCareModeChoice] = useState(""); // "" | "caregiver" | "nurse"
+  const [careModeChoice, setCareModeChoice] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -57,35 +56,35 @@ export default function PatientOnboarding({
     const numericSodium = Number(sodiumLimit);
 
     if (!cleanName) {
-      setError("Please enter the patient's full name.");
+      setError("Enter patient full name.");
       return;
     }
     if (!numericAge || numericAge < 1 || numericAge > 129) {
-      setError("Please enter a valid patient age.");
+      setError("Enter a valid age.");
       return;
     }
     if (!cleanCity) {
-      setError("Please enter the patient's city.");
+      setError("Enter city.");
       return;
     }
     if (!cleanPincode || cleanPincode.length < 4) {
-      setError("Please enter the patient's pincode.");
+      setError("Enter pincode.");
       return;
     }
     if (!cleanDoctor) {
-      setError("Please enter the supervising doctor's name.");
+      setError("Enter doctor name.");
       return;
     }
     if (!cleanCaregiver) {
-      setError("Please enter the primary caregiver's name.");
+      setError("Enter caregiver name.");
       return;
     }
     if (!numericSodium || numericSodium <= 0) {
-      setError("Please enter the daily excipient sodium limit (in mg).");
+      setError("Enter daily sodium limit (mg).");
       return;
     }
     if (!careModeChoice) {
-      setError("Please select a care plan mode (Caregiver-Led or Nurse-Assisted).");
+      setError("Select a care plan mode.");
       return;
     }
 
@@ -117,63 +116,47 @@ export default function PatientOnboarding({
   }
 
   return (
-    <div className="min-h-screen bg-surface text-ink flex flex-col">
-      <header className="bg-card/85 backdrop-blur-md border-b border-border">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <CuraWordmark className="h-[20px] w-auto text-ink" />
-            <span className="rounded-full border border-tiffany/60 bg-tiffany-soft px-2.5 py-0.5 text-[11px] font-medium text-ink">
+    <div className="cura-portal min-h-screen bg-surface text-ink flex flex-col">
+      <header className="bg-card/95 backdrop-blur-md border-b-2 border-[#BE5103]/20 shadow-sm">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <CuraWordmark className="h-[22px] w-auto text-ink" />
+            <span className="rounded-xl border border-[#BE5103]/35 bg-[#FFF0E4] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#9A3F02]">
               {isPatientRole ? "Patient" : "Caregiver"} · {authUser.name}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2.5">
             {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-tiffany transition-colors"
-              >
+              <button type="button" onClick={onCancel} className="cura-btn-secondary">
                 Back to portal
               </button>
             )}
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-muted hover:text-burnt hover:border-burnt/40 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
+            <button type="button" onClick={onSignOut} className="cura-btn-danger">
+              <LogOut className="w-4 h-4" />
               Sign out
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-2xl rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-calm space-y-6 animate-cura-in">
-          <div className="space-y-1.5 border-b border-border pb-4">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C86D4B]">
-              <UserPlus className="w-3.5 h-3.5" />
-              {isPatientRole ? "Complete Clinical Profile" : "Patient Intake"}
+      <main className="flex-1 flex items-center justify-center px-5 py-8">
+        <div className="w-full max-w-2xl rounded-3xl border-2 border-[#BE5103]/25 bg-card p-6 sm:p-8 shadow-md space-y-6 animate-cura-in">
+          <div className="flex items-center gap-2.5 border-b border-border pb-4">
+            <div className="w-10 h-10 rounded-xl bg-[#FFF0E4] text-[#BE5103] flex items-center justify-center shrink-0">
+              <UserPlus className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">
-              {isPatientRole
-                ? "Add your supervising care details"
-                : "Enter your patient's details"}
+            <h1 className="text-2xl font-bold tracking-tight text-ink">
+              {isPatientRole ? "Care Details" : "Add Patient"}
             </h1>
-            <p className="text-xs sm:text-sm text-muted">
-              {isPatientRole
-                ? "Provide your doctor, caregiver, and daily sodium limit before entering your personal portal."
-                : "Your workspace starts blank—no pre-filled medications or vitals are assumed. Enter the patient you are caring for to open the portal."}
-            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {!isPatientRole && (
               <>
-                <div className="grid sm:grid-cols-3 gap-3">
+                <div className="grid sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-muted mb-1">
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
                       Patient full name *
                     </label>
                     <input
@@ -181,13 +164,11 @@ export default function PatientOnboarding({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Enter patient's full name"
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                      className="cura-input"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-muted mb-1">
-                      Patient age *
-                    </label>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">Age *</label>
                     <input
                       type="number"
                       min={1}
@@ -195,40 +176,40 @@ export default function PatientOnboarding({
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                       placeholder="Age"
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                      className="cura-input"
                     />
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-muted mb-1">City *</label>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">City *</label>
                     <input
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="Enter city"
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                      className="cura-input"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-muted mb-1">Pincode *</label>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">Pincode *</label>
                     <input
                       type="text"
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="Enter pincode"
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                      className="cura-input"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-border bg-surface/60 p-4 space-y-3">
+                <div className="rounded-2xl border-2 border-[#BE5103]/20 bg-surface p-4 space-y-4">
                   <div>
-                    <span className="block text-xs font-medium text-muted mb-1.5">
-                      Chronic conditions (select all that apply, if any)
+                    <span className="block text-sm font-semibold text-ink mb-2">
+                      Chronic conditions
                     </span>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2.5">
                       {CONDITION_OPTIONS.map((opt) => {
                         const active = conditions.includes(opt.value);
                         return (
@@ -236,10 +217,10 @@ export default function PatientOnboarding({
                             key={opt.value}
                             type="button"
                             onClick={() => toggleCondition(opt.value)}
-                            className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
+                            className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold border-2 transition-all active:scale-[0.98] ${
                               active
-                                ? "border-tiffany bg-tiffany-soft text-ink"
-                                : "border-border bg-card text-muted hover:text-ink"
+                                ? "border-[#BE5103] bg-[#BE5103] text-white shadow-sm"
+                                : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
                             }`}
                           >
                             {opt.label}
@@ -250,51 +231,47 @@ export default function PatientOnboarding({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-muted mb-1">
-                      Known allergies / excipient sensitivities (optional, comma-separated)
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
+                      Allergies (comma-separated)
                     </label>
                     <input
                       type="text"
                       value={allergiesText}
                       onChange={(e) => setAllergiesText(e.target.value)}
                       placeholder="Leave blank if none"
-                      className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                      className="cura-input"
                     />
                   </div>
                 </div>
               </>
             )}
 
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Supervising doctor *
-                </label>
+                <label className="block text-sm font-semibold text-ink mb-1.5">Doctor *</label>
                 <input
                   type="text"
                   value={doctorName}
                   onChange={(e) => setDoctorName(e.target.value)}
                   placeholder="Enter doctor name"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="cura-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Primary caregiver *
-                </label>
+                <label className="block text-sm font-semibold text-ink mb-1.5">Caregiver *</label>
                 <input
                   type="text"
                   value={caregiverName}
                   onChange={(e) => setCaregiverName(e.target.value)}
                   placeholder="Enter caregiver name"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="cura-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Daily sodium limit (mg) *
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  Sodium limit (mg) *
                 </label>
                 <input
                   type="number"
@@ -303,56 +280,44 @@ export default function PatientOnboarding({
                   value={sodiumLimit}
                   onChange={(e) => setSodiumLimit(e.target.value)}
                   placeholder="e.g. 50"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="cura-input"
                 />
               </div>
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-muted mb-1.5">
-                Care plan mode *
-              </span>
-              <div className="grid sm:grid-cols-2 gap-2.5">
+              <span className="block text-sm font-semibold text-ink mb-2">Care mode *</span>
+              <div className="grid sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setCareModeChoice("caregiver")}
-                  className={`text-left rounded-2xl border p-3.5 transition-colors flex items-start gap-3 ${
+                  className={`min-h-[56px] text-left rounded-2xl border-2 px-4 py-3.5 transition-all flex items-center gap-3 active:scale-[0.98] ${
                     careModeChoice === "caregiver"
-                      ? "border-tiffany bg-tiffany-soft/70"
-                      : "border-border bg-surface/60 hover:border-tiffany/60"
+                      ? "border-[#BE5103] bg-[#BE5103] text-white shadow-md"
+                      : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
                   }`}
                 >
-                  <HeartHandshake className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-semibold text-ink">Caregiver-Led Mode</div>
-                    <div className="text-[11px] text-muted mt-0.5">
-                      Family-managed vitals, excipients, and care timeline.
-                    </div>
-                  </div>
+                  <HeartHandshake className="w-5 h-5 shrink-0" />
+                  <span className="text-sm font-bold">Caregiver-Led Mode</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setCareModeChoice("nurse")}
-                  className={`text-left rounded-2xl border p-3.5 transition-colors flex items-start gap-3 ${
+                  className={`min-h-[56px] text-left rounded-2xl border-2 px-4 py-3.5 transition-all flex items-center gap-3 active:scale-[0.98] ${
                     careModeChoice === "nurse"
-                      ? "border-tiffany bg-tiffany-soft/70"
-                      : "border-border bg-surface/60 hover:border-tiffany/60"
+                      ? "border-[#BE5103] bg-[#BE5103] text-white shadow-md"
+                      : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
                   }`}
                 >
-                  <Stethoscope className="w-4 h-4 text-[#C86D4B] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-semibold text-ink">Nurse-Assisted Mode</div>
-                    <div className="text-[11px] text-muted mt-0.5">
-                      Enables visiting nurse vitals logging &amp; shift handoffs.
-                    </div>
-                  </div>
+                  <Stethoscope className="w-5 h-5 shrink-0" />
+                  <span className="text-sm font-bold">Nurse-Assisted Mode</span>
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="rounded-xl border border-burnt/35 bg-burnt-soft px-3.5 py-2.5 text-xs text-burnt font-medium">
+              <div className="rounded-xl border-2 border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 font-semibold">
                 {error}
               </div>
             )}
@@ -360,17 +325,17 @@ export default function PatientOnboarding({
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-burnt text-white px-5 py-3 text-sm font-semibold shadow-burnt hover:opacity-95 transition-opacity disabled:opacity-60"
+              className="cura-btn-primary w-full min-h-[52px] text-base"
             >
               {busy ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Creating patient record...
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Saving...
                 </>
               ) : (
                 <>
                   Save &amp; Enter CURA Portal
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-5 h-5" />
                 </>
               )}
             </button>
