@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any
+from uuid import uuid4
 
 from app.db import CuraStore
 from app.services.telegram_service import dispatch_telegram_alert
@@ -463,6 +464,11 @@ async def analyze_medications_for_patient(
     new_conflicts: list[dict[str, Any]] = []
     working_regimen = list(existing_rx)
 
+    def _record_or_preview_alert(payload: dict[str, Any]) -> dict[str, Any]:
+        if save_to_regimen:
+            return store.insert("excipient_alerts", payload)
+        return {**payload, "id": str(uuid4()), "escalated_to_doctor": False}
+
     for raw in items:
         brand_input = raw["brand_name"].strip()
         doses_per_day = max(1, int(raw.get("doses_per_day", 1)))
@@ -527,7 +533,7 @@ async def analyze_medications_for_patient(
             doses_per_day=doses_per_day,
             excipients=excipients,
         ):
-            new_conflicts.append(store.insert("excipient_alerts", payload))
+            new_conflicts.append(_record_or_preview_alert(payload))
 
         # 2. NTI Formulation / Excipient Shift Check (e.g., Levothyroxine brand/generic change)
         if is_nti_drug:
@@ -539,8 +545,7 @@ async def analyze_medications_for_patient(
             ]
             if same_salt_other_brands:
                 primary_exc = excipients[0]["name"] if excipients else "Excipient Matrix"
-                alert = store.insert(
-                    "excipient_alerts",
+                alert = _record_or_preview_alert(
                     {
                         "patient_id": patient_id,
                         "prescription_id": saved_rx_id,
@@ -568,12 +573,23 @@ async def analyze_medications_for_patient(
         primary_brand=primary_brand,
         primary_prescription_id=primary_rx_id,
     ):
-        new_conflicts.append(store.insert("excipient_alerts", payload))
+        new_conflicts.append(_record_or_preview_alert(payload))
 
-    # 4. Immediate Telegram Escalation to Supervising Doctor (NEVER recommends swaps)
+    # 4. Immediate Telegram Escalation to Supervising Doctor (skipped in advisory preview mode)
     telegram_msg_id: str | None = None
     doctor_escalation_sent = False
-    if new_conflicts:
+    if not save_to_regimen:
+        if new_conflicts:
+            notice = (
+                f"Advisory check only — NOT added to your schedule. Found {len(new_conflicts)} ingredient "
+                f"consideration(s); consult {patient['doctor_name']} before taking any of these medicines."
+            )
+        else:
+            notice = (
+                f"Advisory check only — NOT added to your schedule. No documented allergy or condition "
+                f"conflicts found; consult {patient['doctor_name']} once before actually using them."
+            )
+    elif new_conflicts:
         lines = [
             "[CURA EXCIPIENT ESCALATION]",
             f"Patient: {patient['full_name']} ({patient['age']}, {patient['city']})",

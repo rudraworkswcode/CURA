@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, HeartHandshake, Stethoscope, User, X } from "lucide-react";
-import { CuraLeafMark, CuraWordmark } from "./CuraLogoMark";
+import ChronicAllergySelector from "./ChronicAllergySelector";
+import { CuraWordmark } from "./CuraLogoMark";
 
 const PROFILES_STORAGE_KEY = "cura_registered_profiles";
 
@@ -25,20 +26,91 @@ const ROLES = [
   },
 ];
 
-const CHRONIC_OPTIONS = [
-  { label: "Diabetes (T2)", value: "diabetes_t2" },
-  { label: "Hypertension", value: "hypertension" },
-  { label: "Hypothyroidism", value: "hypothyroidism" },
+const SEEDED_TEST_PROFILES = [
+  {
+    id: "seed-caregiver-kamala",
+    role: "caregiver",
+    name: "Kamala Iyer",
+    age: 44,
+    gender: "Female",
+    phone: "+91 98450 22110",
+    city: "Bengaluru",
+    pincode: "560011",
+    email: "caregiver.kamala@cura-test.in",
+    password: "CuraTest@2026!",
+    conditions: [],
+    allergies: [],
+    relation: "Daughter / Primary Caregiver",
+    licenseId: null,
+    shiftLabel: null,
+    patientId: "22222222-2222-2222-2222-222222222222",
+    patientIds: ["22222222-2222-2222-2222-222222222222"],
+    acceptedPatientIds: [],
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "seed-caregiver-raghav",
+    role: "caregiver",
+    name: "Raghav Kulkarni",
+    age: 46,
+    gender: "Male",
+    phone: "+91 98220 33445",
+    city: "Pune",
+    pincode: "411004",
+    email: "caregiver.raghav@cura-test.in",
+    password: "CuraTest@2026!",
+    conditions: [],
+    allergies: [],
+    relation: "Son / Primary Caregiver",
+    licenseId: null,
+    shiftLabel: null,
+    patientId: "11111111-1111-1111-1111-111111111111",
+    patientIds: ["11111111-1111-1111-1111-111111111111"],
+    acceptedPatientIds: [],
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "seed-nurse-ananya",
+    role: "nurse",
+    name: "Nurse Ananya",
+    age: 32,
+    gender: "Female",
+    phone: "+91 98451 66778",
+    city: "Bengaluru",
+    pincode: "560038",
+    email: "nurse.ananya@cura-test.in",
+    password: "NurseTest@2026!",
+    conditions: [],
+    allergies: [],
+    relation: null,
+    licenseId: "RN-KA-5518",
+    shiftLabel: "Morning Shift (08:00-16:00)",
+    patientId: null,
+    patientIds: [],
+    acceptedPatientIds: ["11111111-1111-1111-1111-111111111111"],
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
 ];
 
 export function readRegisteredProfiles() {
+  let stored = [];
   try {
     const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    stored = Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [];
+    stored = [];
   }
+  const merged = [...stored];
+  for (const seed of SEEDED_TEST_PROFILES) {
+    const exists = merged.some(
+      (p) => p.id === seed.id || (p.email === seed.email && p.role === seed.role)
+    );
+    if (!exists) {
+      merged.push(seed);
+    }
+  }
+  return merged;
 }
 
 export function updateRegisteredProfile(profileId, patch) {
@@ -81,7 +153,7 @@ export default function AuthModal({
 
   // Role-specific explicit fields
   const [conditions, setConditions] = useState([]);
-  const [allergies, setAllergies] = useState("");
+  const [allergies, setAllergies] = useState([]);
   const [relation, setRelation] = useState("");
   const [licenseId, setLicenseId] = useState("");
   const [shiftLabel, setShiftLabel] = useState("");
@@ -110,12 +182,6 @@ export default function AuthModal({
 
   const activeRole = ROLES.find((r) => r.id === role) || ROLES[1];
   const registeredProfiles = readRegisteredProfiles();
-
-  function toggleCondition(condVal) {
-    setConditions((prev) =>
-      prev.includes(condVal) ? prev.filter((c) => c !== condVal) : [...prev, condVal]
-    );
-  }
 
   function handleSignup(e) {
     e.preventDefault();
@@ -195,13 +261,7 @@ export default function AuthModal({
       email: cleanEmail,
       password: password.trim(),
       conditions: role === "patient" ? conditions : [],
-      allergies:
-        role === "patient"
-          ? allergies
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean)
-          : [],
+      allergies: role === "patient" ? allergies : [],
       relation: role === "caregiver" ? relation : null,
       licenseId: role === "nurse" ? licenseId.trim() : null,
       shiftLabel: role === "nurse" ? shiftLabel : null,
@@ -268,31 +328,28 @@ export default function AuthModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-calm space-y-5 relative">
+      <div className="w-full max-w-2xl max-h-[94dvh] overflow-y-auto rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-calm space-y-3.5 relative">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close authentication modal"
-          className="absolute top-5 right-5 w-8 h-8 rounded-full border border-border flex items-center justify-center text-muted hover:text-ink hover:border-tiffany transition-colors"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full border border-border flex items-center justify-center text-muted hover:text-ink hover:border-tiffany transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Brand Header + Mode Switch */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-tiffany-deep text-white flex items-center justify-center">
-              <CuraLeafMark className="w-4 h-4" stroke="currentColor" />
-            </div>
-            <CuraWordmark className="h-[18px] w-auto text-ink" />
+        <div className="space-y-2.5">
+          <div className="flex items-center">
+            <CuraWordmark className="h-7 sm:h-8 w-auto text-ink" />
           </div>
 
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 id="cura-auth-title" className="text-2xl font-semibold tracking-tight text-ink">
+              <h2 id="cura-auth-title" className="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
                 {mode === "login" ? "Sign in to CURA" : "Create your profile"}
               </h2>
-              <p className="text-xs text-muted mt-1">
+              <p className="text-xs text-muted mt-0.5">
                 {mode === "login"
                   ? "Sign in with a profile you created during Sign up."
                   : "Enter your basic information to register as a Patient, Caregiver, or Nurse."}
@@ -342,13 +399,13 @@ export default function AuthModal({
                   setRole(item.id);
                   setError("");
                 }}
-                className={`text-left rounded-2xl border p-3 transition-all ${
+                className={`text-left rounded-2xl border p-2.5 transition-all ${
                   selected
                     ? "border-tiffany bg-tiffany-soft/70"
                     : "border-border bg-surface/50 hover:border-tiffany/60"
                 }`}
               >
-                <Icon className={`w-4 h-4 mb-1.5 ${selected ? "text-burnt" : "text-muted"}`} />
+                <Icon className={`w-4 h-4 mb-1 ${selected ? "text-burnt" : "text-muted"}`} />
                 <div className="text-xs font-semibold text-ink">{item.label}</div>
                 <div className="text-[11px] text-muted leading-snug mt-0.5 line-clamp-2">
                   {item.tagline}
@@ -359,15 +416,15 @@ export default function AuthModal({
         </div>
 
         {notice && (
-          <div className="rounded-xl border border-[#2F7A6D]/35 bg-[#2F7A6D]/10 px-3.5 py-2.5 text-xs text-ink flex items-center gap-2">
+          <div className="rounded-xl border border-[#2F7A6D]/35 bg-[#2F7A6D]/10 px-3.5 py-2 text-xs text-ink flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#2F7A6D] shrink-0" />
             <span>{notice}</span>
           </div>
         )}
 
         {mode === "signup" ? (
-          <form onSubmit={handleSignup} className="space-y-3.5">
-            <div className="grid sm:grid-cols-2 gap-3">
+          <form onSubmit={handleSignup} className="space-y-2.5">
+            <div className="grid sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-medium text-muted mb-1">
                   Full name *
@@ -377,7 +434,7 @@ export default function AuthModal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter full name"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>
 
@@ -391,7 +448,7 @@ export default function AuthModal({
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
                     placeholder="Age"
-                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                   />
                 </div>
                 <div>
@@ -401,7 +458,7 @@ export default function AuthModal({
                   <select
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface px-2.5 py-2 text-sm text-ink focus:outline-none focus:border-tiffany-deep"
+                    className="w-full rounded-xl border border-border bg-surface px-2.5 py-1.5 text-sm text-ink focus:outline-none focus:border-tiffany-deep"
                   >
                     <option value="" disabled>
                       Select
@@ -415,7 +472,7 @@ export default function AuthModal({
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="block text-[11px] font-medium text-muted mb-1">
                   Phone number *
@@ -425,7 +482,7 @@ export default function AuthModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="10-digit mobile"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>
 
@@ -436,7 +493,7 @@ export default function AuthModal({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Enter city"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>
 
@@ -449,51 +506,18 @@ export default function AuthModal({
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value)}
                   placeholder="Enter pincode"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>
             </div>
 
             {role === "patient" && (
-              <div className="rounded-2xl border border-border bg-surface/60 p-3.5 space-y-3">
-                <div>
-                  <span className="block text-[11px] font-medium text-muted mb-1.5">
-                    Chronic conditions (select all that apply, if any)
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {CHRONIC_OPTIONS.map((cond) => {
-                      const active = conditions.includes(cond.value);
-                      return (
-                        <button
-                          key={cond.value}
-                          type="button"
-                          onClick={() => toggleCondition(cond.value)}
-                          className={`rounded-full px-3 py-1 text-[11px] font-medium border transition-colors ${
-                            active
-                              ? "border-tiffany bg-tiffany-soft text-ink"
-                              : "border-border bg-card text-muted hover:text-ink"
-                          }`}
-                        >
-                          {cond.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-medium text-muted mb-1">
-                    Known allergies / excipient sensitivities (optional, comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={allergies}
-                    onChange={(e) => setAllergies(e.target.value)}
-                    placeholder="Leave blank if none"
-                    className="w-full rounded-xl border border-border bg-card px-3 py-1.5 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
-                  />
-                </div>
-              </div>
+              <ChronicAllergySelector
+                conditions={conditions}
+                onChangeConditions={setConditions}
+                allergies={allergies}
+                onChangeAllergies={setAllergies}
+              />
             )}
 
             {role === "caregiver" && (
@@ -551,7 +575,7 @@ export default function AuthModal({
               </div>
             )}
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-medium text-muted mb-1">
                   Email address *
@@ -561,7 +585,7 @@ export default function AuthModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter email address"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>
 
@@ -574,7 +598,7 @@ export default function AuthModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>
             </div>

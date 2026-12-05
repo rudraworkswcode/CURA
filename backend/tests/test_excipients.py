@@ -276,3 +276,33 @@ def test_sulfite_allergy_detected_for_meenakshi(client):
     assert resp.status_code == 200
     body = resp.json()
     assert any(c["conflict_type"] == "allergy" and "sulfite" in c["excipient_name"].lower() for c in body["conflicts"])
+
+
+def test_patient_ocr_preview_recommends_without_saving_to_regimen(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(
+        ocr_service,
+        "_call_gemini_vision",
+        lambda **_kwargs: '[{"brand_name": "Montair LC", "active_salt": "Montelukast + Levocetirizine", "doses_per_day": 1}]',
+    )
+
+    before_profile = client.get(f"/api/v1/patients/{RAMESH_ID}/excipients/profile").json()
+    before_rx_count = len(before_profile["active_prescriptions"])
+    before_alert_count = len(before_profile["unresolved_alerts"])
+
+    resp = client.post(
+        f"/api/v1/patients/{RAMESH_ID}/excipients/analyze-image",
+        files={"file": ("rx.png", b"\x89PNG\r\n\x1a\nmock-png", "image/png")},
+        data={"actor_role": "caregiver", "save_to_regimen": "false"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["analyzed_medications"][0]["brand_name"] == "Montair LC"
+    assert body["analyzed_medications"][0]["prescription_id"] is None
+    assert any("lactose" in c["excipient_name"].lower() for c in body["conflicts"])
+    assert body["doctor_escalation_sent"] is False
+    assert "consult" in body["clinical_notice"].lower()
+
+    after_profile = client.get(f"/api/v1/patients/{RAMESH_ID}/excipients/profile").json()
+    assert len(after_profile["active_prescriptions"]) == before_rx_count
+    assert len(after_profile["unresolved_alerts"]) == before_alert_count

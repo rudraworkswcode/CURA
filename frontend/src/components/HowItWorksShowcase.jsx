@@ -90,17 +90,11 @@ export default function HowItWorksShowcase() {
           <div className="text-[11px] uppercase tracking-[0.16em] text-[#C86D4B] font-semibold">
             How it works
           </div>
-          <h2
-            className="text-3xl sm:text-4xl font-normal tracking-tight text-ink mt-1"
-            style={{ fontFamily: "'Instrument Serif', Georgia, 'Times New Roman', serif" }}
-          >
-            Four steps to <span className="italic text-primary">safer care.</span>
+          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-[1.12] mt-1">
+            Four steps to <span className="text-primary">safer care.</span>
           </h2>
         </div>
-        <p
-          className="text-xs sm:text-sm text-muted max-w-sm"
-          style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
-        >
+        <p className="text-xs sm:text-sm text-muted max-w-sm">
           Click any step to see how CURA keeps daily medicines, vitals, and nursing care on track.
         </p>
       </div>
@@ -191,20 +185,14 @@ export default function HowItWorksShowcase() {
               <span className="text-ink font-semibold">{activeStep.title}</span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#2F7A6D] bg-[#2F7A6D]/10 border border-[#2F7A6D]/25 rounded-full px-2.5 py-0.5">
-                <span className={`w-1.5 h-1.5 rounded-full bg-[#2F7A6D] ${playing ? "animate-ping" : ""}`} />
-                Animated Flow
-              </span>
-              <button
-                type="button"
-                onClick={() => setPlaying((p) => !p)}
-                aria-label={playing ? "Pause step animation" : "Play step animation"}
-                className="w-7 h-7 rounded-full border border-border bg-surface flex items-center justify-center text-muted hover:text-ink transition-colors"
-              >
-                {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? "Pause step animation" : "Play step animation"}
+              className="w-7 h-7 rounded-full border border-border bg-surface flex items-center justify-center text-muted hover:text-ink transition-colors"
+            >
+              {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            </button>
           </div>
 
           {/* Step 01 Animation: Photo Scan -> Detect -> Map Ingredients */}

@@ -72,7 +72,7 @@ class PatientCreateRequest(BaseModel):
     allergies: list[str] = Field(default_factory=list)
     nurse_assisted_mode: bool = False
     doctor_name: str = Field(min_length=1)
-    caregiver_name: str = Field(min_length=1)
+    caregiver_name: str = ""
     daily_sodium_limit_mg: float = Field(default=50.0, gt=0)
     doctor_telegram_chat_id: str = "SYNTH_DOC_CUSTOM"
     caregiver_telegram_chat_id: str = "SYNTH_CG_CUSTOM"

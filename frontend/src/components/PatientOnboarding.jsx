@@ -1,13 +1,8 @@
 import React, { useState } from "react";
 import { ArrowRight, HeartHandshake, Loader2, LogOut, Stethoscope, UserPlus } from "lucide-react";
 import { curaApi } from "../api/client";
+import ChronicAllergySelector from "./ChronicAllergySelector";
 import { CuraWordmark } from "./CuraLogoMark";
-
-const CONDITION_OPTIONS = [
-  { label: "Diabetes (Type 2)", value: "diabetes_t2" },
-  { label: "Hypertension", value: "hypertension" },
-  { label: "Hypothyroidism", value: "hypothyroidism" },
-];
 
 export default function PatientOnboarding({
   authUser,
@@ -25,24 +20,17 @@ export default function PatientOnboarding({
   const [conditions, setConditions] = useState(
     isPatientRole && Array.isArray(authUser.conditions) ? authUser.conditions : []
   );
-  const [allergiesText, setAllergiesText] = useState(
-    isPatientRole && Array.isArray(authUser.allergies) ? authUser.allergies.join(", ") : ""
+  const [allergies, setAllergies] = useState(
+    isPatientRole && Array.isArray(authUser.allergies) ? authUser.allergies : []
   );
   const [doctorName, setDoctorName] = useState("");
   const [caregiverName, setCaregiverName] = useState(
     isPatientRole ? "" : authUser.name || ""
   );
-  const [sodiumLimit, setSodiumLimit] = useState("");
   const [careModeChoice, setCareModeChoice] = useState(""); // "" | "caregiver" | "nurse"
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  function toggleCondition(val) {
-    setConditions((prev) =>
-      prev.includes(val) ? prev.filter((c) => c !== val) : [...prev, val]
-    );
-  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -54,7 +42,6 @@ export default function PatientOnboarding({
     const cleanPincode = pincode.trim();
     const cleanDoctor = doctorName.trim();
     const cleanCaregiver = caregiverName.trim();
-    const numericSodium = Number(sodiumLimit);
 
     if (!cleanName) {
       setError("Please enter the patient's full name.");
@@ -76,14 +63,6 @@ export default function PatientOnboarding({
       setError("Please enter the supervising doctor's name.");
       return;
     }
-    if (!cleanCaregiver) {
-      setError("Please enter the primary caregiver's name.");
-      return;
-    }
-    if (!numericSodium || numericSodium <= 0) {
-      setError("Please enter the daily excipient sodium limit (in mg).");
-      return;
-    }
     if (!careModeChoice) {
       setError("Please select a care plan mode (Caregiver-Led or Nurse-Assisted).");
       return;
@@ -91,22 +70,16 @@ export default function PatientOnboarding({
 
     setBusy(true);
     try {
-      const parsedAllergies = allergiesText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-
       const created = await curaApi.createPatient({
         full_name: cleanName,
         age: numericAge,
         city: cleanCity,
         pincode: cleanPincode,
         chronic_conditions: conditions,
-        allergies: parsedAllergies,
+        allergies,
         nurse_assisted_mode: careModeChoice === "nurse",
         doctor_name: cleanDoctor,
-        caregiver_name: cleanCaregiver,
-        daily_sodium_limit_mg: numericSodium,
+        caregiver_name: cleanCaregiver || "Self-managed",
       });
       onPatientCreated(created);
     } catch (err) {
@@ -120,8 +93,8 @@ export default function PatientOnboarding({
     <div className="min-h-screen bg-surface text-ink flex flex-col">
       <header className="bg-card/85 backdrop-blur-md border-b border-border">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <CuraWordmark className="h-[20px] w-auto text-ink" />
+          <div className="flex items-center gap-3">
+            <CuraWordmark className="h-7 w-auto text-ink" />
             <span className="rounded-full border border-tiffany/60 bg-tiffany-soft px-2.5 py-0.5 text-[11px] font-medium text-ink">
               {isPatientRole ? "Patient" : "Caregiver"} · {authUser.name}
             </span>
@@ -163,7 +136,7 @@ export default function PatientOnboarding({
             </h1>
             <p className="text-xs sm:text-sm text-muted">
               {isPatientRole
-                ? "Provide your doctor, caregiver, and daily sodium limit before entering your personal portal."
+                ? "Provide your supervising doctor and care mode before entering your personal portal."
                 : "Your workspace starts blank—no pre-filled medications or vitals are assumed. Enter the patient you are caring for to open the portal."}
             </p>
           </div>
@@ -223,49 +196,16 @@ export default function PatientOnboarding({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-border bg-surface/60 p-4 space-y-3">
-                  <div>
-                    <span className="block text-xs font-medium text-muted mb-1.5">
-                      Chronic conditions (select all that apply, if any)
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {CONDITION_OPTIONS.map((opt) => {
-                        const active = conditions.includes(opt.value);
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => toggleCondition(opt.value)}
-                            className={`rounded-full px-3 py-1 text-xs font-medium border transition-colors ${
-                              active
-                                ? "border-tiffany bg-tiffany-soft text-ink"
-                                : "border-border bg-card text-muted hover:text-ink"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-muted mb-1">
-                      Known allergies / excipient sensitivities (optional, comma-separated)
-                    </label>
-                    <input
-                      type="text"
-                      value={allergiesText}
-                      onChange={(e) => setAllergiesText(e.target.value)}
-                      placeholder="Leave blank if none"
-                      className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
-                    />
-                  </div>
-                </div>
+                <ChronicAllergySelector
+                  conditions={conditions}
+                  onChangeConditions={setConditions}
+                  allergies={allergies}
+                  onChangeAllergies={setAllergies}
+                />
               </>
             )}
 
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-muted mb-1">
                   Supervising doctor *
@@ -281,28 +221,13 @@ export default function PatientOnboarding({
 
               <div>
                 <label className="block text-xs font-medium text-muted mb-1">
-                  Primary caregiver *
+                  Primary caregiver (optional)
                 </label>
                 <input
                   type="text"
                   value={caregiverName}
                   onChange={(e) => setCaregiverName(e.target.value)}
-                  placeholder="Enter caregiver name"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1">
-                  Daily sodium limit (mg) *
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  step="any"
-                  value={sodiumLimit}
-                  onChange={(e) => setSodiumLimit(e.target.value)}
-                  placeholder="e.g. 50"
+                  placeholder="Leave blank if self-managed"
                   className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-tiffany-deep"
                 />
               </div>

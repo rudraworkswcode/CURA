@@ -67,7 +67,7 @@ def create_patient(
             "dosage_locked_at": None,
             "doctor_name": body.doctor_name.strip(),
             "doctor_telegram_chat_id": body.doctor_telegram_chat_id.strip() or "SYNTH_DOC_CUSTOM",
-            "caregiver_name": body.caregiver_name.strip(),
+            "caregiver_name": body.caregiver_name.strip() or "Self-managed",
             "caregiver_telegram_chat_id": body.caregiver_telegram_chat_id.strip() or "SYNTH_CG_CUSTOM",
             "daily_sodium_limit_mg": body.daily_sodium_limit_mg,
         },

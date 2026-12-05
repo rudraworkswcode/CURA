@@ -122,7 +122,7 @@ async def analyze_manual_excipients(
         ocr_used=False,
         save_to_regimen=body.save_to_regimen,
     )
-    if not result["doctor_escalation_sent"] and result["analyzed_medications"]:
+    if body.save_to_regimen and not result["doctor_escalation_sent"] and result["analyzed_medications"]:
         med = result["analyzed_medications"][0]
         await broadcast_live_profile_ping(
             store,
@@ -252,7 +252,7 @@ async def analyze_prescription_image(
         result["clinical_notice"] = (
             f"{result['clinical_notice']} Unrecognised OCR items skipped: {', '.join(unmatched_names)}."
         )
-    if not result["doctor_escalation_sent"] and result["analyzed_medications"]:
+    if save_to_regimen and not result["doctor_escalation_sent"] and result["analyzed_medications"]:
         brands_str = ", ".join(m["brand_name"] for m in result["analyzed_medications"])
         await broadcast_live_profile_ping(
             store,

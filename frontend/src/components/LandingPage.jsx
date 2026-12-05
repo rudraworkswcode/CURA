@@ -136,7 +136,7 @@ export default function LandingPage({
       <header className="sticky top-0 z-30 backdrop-blur-md bg-surface/85 border-b border-border">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-10 lg:px-14 h-[76px] flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center shrink-0" aria-label="CURA home">
-            <CuraWordmark className="h-7 sm:h-8 w-auto text-ink" />
+            <CuraWordmark className="h-8 sm:h-9 w-auto text-ink" />
           </a>
 
           <nav className="hidden md:flex items-center gap-10 text-sm sm:text-[15px] font-medium text-muted">
@@ -450,9 +450,8 @@ export default function LandingPage({
             <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               {/* Brand & Official Info */}
               <div className="lg:col-span-4 space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <CuraLeafMark className="w-6 h-6 text-white" stroke="currentColor" />
-                  <CuraWordmark className="h-5 w-auto text-white" />
+                <div className="flex items-center">
+                  <CuraWordmark className="h-7 w-auto text-white" />
                 </div>
                 <div className="text-xs uppercase tracking-[0.14em] text-[#9EE3DC] font-semibold">
                   Care · Upkeep · Relief Application System

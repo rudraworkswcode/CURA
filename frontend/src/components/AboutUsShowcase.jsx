@@ -70,7 +70,7 @@ export default function AboutUsShowcase() {
             About us
           </div>
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-[1.12]">
-            Designed around the hidden half of every pill.
+            Designed around the <span className="text-primary">hidden half</span> of every pill.
           </h2>
         </div>
 
