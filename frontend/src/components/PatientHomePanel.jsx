@@ -91,7 +91,7 @@ export default function PatientHomePanel({
         if (vitRes.status === "fulfilled") setVitals(vitRes.value);
         if (reqsRes.status === "fulfilled") setNurseRequests(reqsRes.value.requests || []);
         const firstErr = results.find((r) => r.status === "rejected");
-        if (firstErr) setError(firstErr.reason?.message || "Some care details could not be loaded.");
+        if (firstErr) setError(firstErr.reason?.message || "Failed to load data.");
       } finally {
         if (isActiveRef.current) setLoading(false);
       }
