@@ -56,6 +56,7 @@ html {
 .cura-splash-icon {
   width: 200px;
   height: 200px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: #0abab5;
   display: grid;
@@ -75,7 +76,6 @@ html {
 .cura-splash-open .cura-splash-icon {
   width: 100vw;
   height: 100vh;
-  height: 100dvh;
   border-radius: 0;
   box-shadow: none;
   transform: none;
