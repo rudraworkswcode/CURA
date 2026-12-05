@@ -4,16 +4,18 @@ import {
   Lock,
   LogOut,
   Moon,
+  Plus,
   Stethoscope,
   Sun,
   UserCheck,
 } from "lucide-react";
 import { curaApi } from "./api/client";
-import AuthModal from "./components/AuthModal";
+import AuthModal, { updateRegisteredProfile } from "./components/AuthModal";
 import { CuraWordmark } from "./components/CuraLogoMark";
 import ExcipientPanel from "./components/ExcipientPanel";
 import LandingPage from "./components/LandingPage";
 import NurseMarketplacePanel from "./components/NurseMarketplacePanel";
+import PatientOnboarding from "./components/PatientOnboarding";
 import RefillPanel from "./components/RefillPanel";
 import TelegramPreviewPanel from "./components/TelegramPreviewPanel";
 import TimelineHandoffPanel from "./components/TimelineHandoffPanel";
@@ -38,6 +40,7 @@ function readInitialSession() {
 
 export default function App() {
   const [authUser, setAuthUser] = useState(readInitialSession);
+  const [introSeen, setIntroSeen] = useState(() => Boolean(readInitialSession()));
   const [authModal, setAuthModal] = useState({
     open: false,
     mode: "login",
@@ -45,19 +48,29 @@ export default function App() {
   });
   const [theme, setTheme] = useState("light");
   const [patients, setPatients] = useState([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [patientsLoaded, setPatientsLoaded] = useState(false);
+  const [selectedId, setSelectedId] = useState(() => readInitialSession()?.patientId || "");
+  const [addingPatient, setAddingPatient] = useState(false);
   const [activeTab, setActiveTab] = useState("excipients");
   const [refreshKey, setRefreshKey] = useState(0);
   const [apiError, setApiError] = useState("");
 
-  async function loadPatients(keepId = null) {
+  async function loadPatients(keepId = null, roleOverride = null, userPatientId = null) {
     try {
       setApiError("");
       const res = await curaApi.listPatients();
       const list = res.patients || [];
       setPatients(list);
-      const nextId = keepId || selectedId || authUser?.patientId || list[0]?.id || "";
-      setSelectedId(nextId);
+      setPatientsLoaded(true);
+      const effectiveRole = roleOverride || authUser?.role;
+      const preferredId = keepId || userPatientId || selectedId || authUser?.patientId;
+      if (preferredId && list.some((p) => p.id === preferredId)) {
+        setSelectedId(preferredId);
+      } else if (effectiveRole === "nurse") {
+        setSelectedId(list[0]?.id || "");
+      } else {
+        setSelectedId("");
+      }
     } catch (err) {
       setApiError(`Backend unreachable at ${curaApi.baseUrl}: ${err.message}`);
     }
@@ -85,22 +98,52 @@ export default function App() {
   }
 
   function handleAuthenticate(user) {
+    setIntroSeen(true);
     setAuthUser(user);
+    setAddingPatient(false);
     try {
       window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
     } catch {
       // ignore storage errors
     }
-    if (user.patientId) {
-      setSelectedId(user.patientId);
-    }
+    setSelectedId(user.patientId || "");
+    loadPatients(user.patientId || null, user.role, user.patientId || null);
     setActiveTab("excipients");
     setAuthModal((m) => ({ ...m, open: false }));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function handlePatientCreated(created) {
+    const nextIds = Array.from(new Set([...(authUser?.patientIds || []), created.id]));
+    const updatedUser = {
+      ...authUser,
+      patientId: created.id,
+      patientIds: nextIds,
+    };
+    setAuthUser(updatedUser);
+    setAddingPatient(false);
+    setSelectedId(created.id);
+    try {
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updatedUser));
+    } catch {
+      // ignore storage errors
+    }
+    if (authUser?.id) {
+      updateRegisteredProfile(authUser.id, {
+        patientId: created.id,
+        patientIds: nextIds,
+      });
+    }
+    await loadPatients(created.id, updatedUser.role, created.id);
+    setActiveTab("excipients");
+    setRefreshKey((k) => k + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function handleSignOut() {
     setAuthUser(null);
+    setAddingPatient(false);
+    setSelectedId("");
     try {
       window.localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
@@ -132,6 +175,8 @@ export default function App() {
           onOpenAuth={handleOpenAuth}
           theme={theme}
           onToggleTheme={handleToggleTheme}
+          skipInitialIntro={introSeen}
+          onIntroComplete={() => setIntroSeen(true)}
         />
         <AuthModal
           isOpen={authModal.open}
@@ -141,6 +186,21 @@ export default function App() {
           onAuthenticate={handleAuthenticate}
         />
       </>
+    );
+  }
+
+  const requiresPatientIntake =
+    (authUser.role === "caregiver" || authUser.role === "patient") &&
+    (addingPatient || !authUser.patientId || (patientsLoaded && !apiError && !patient));
+
+  if (requiresPatientIntake) {
+    return (
+      <PatientOnboarding
+        authUser={authUser}
+        onPatientCreated={handlePatientCreated}
+        onSignOut={handleSignOut}
+        onCancel={addingPatient && patient ? () => setAddingPatient(false) : null}
+      />
     );
   }
 
@@ -192,12 +252,26 @@ export default function App() {
                 aria-label="Select patient"
                 className="rounded-full border border-border px-3 py-1.5 font-medium bg-surface text-ink"
               >
-                {patients.map((p) => (
+                {(authUser.role === "caregiver" && authUser.patientIds?.length
+                  ? patients.filter((p) => authUser.patientIds.includes(p.id))
+                  : patients
+                ).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.full_name} ({p.age}, {p.city})
                   </option>
                 ))}
               </select>
+            )}
+
+            {patient && authUser.role === "caregiver" && (
+              <button
+                type="button"
+                onClick={() => setAddingPatient(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-surface font-medium text-ink hover:border-tiffany transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5 text-primary" />
+                Add Patient
+              </button>
             )}
 
             {patient && authUser.role === "caregiver" && (
@@ -288,7 +362,12 @@ export default function App() {
                   Plan: {patient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}
                 </span>
               </div>
-              <span>Synthetic Demo Profile · Zero Real PII</span>
+              <span>
+                Profile: {authUser.name}
+                {authUser.age ? `, ${authUser.age} yrs` : ""}
+                {authUser.city ? ` · ${authUser.city}` : ""}
+                {authUser.licenseId ? ` · ${authUser.licenseId}` : ""}
+              </span>
             </div>
 
             {/* Minimal Pill Navigation */}

@@ -5,10 +5,10 @@ import { curaApi } from "../api/client";
 export default function TimelineHandoffPanel({ patient, view = "timeline", onDataMutated }) {
   const [events, setEvents] = useState([]);
   const [handoff, setHandoff] = useState(null);
-  const [nurseName, setNurseName] = useState("Nurse Kavita Rao");
-  const [shiftLabel, setShiftLabel] = useState("Evening Shift (16:00-22:00)");
+  const [nurseName, setNurseName] = useState("");
+  const [shiftLabel, setShiftLabel] = useState("");
   const [notes, setNotes] = useState("");
-  const [tasksRaw, setTasksRaw] = useState("Verify fasting glucose at 07:00");
+  const [tasksRaw, setTasksRaw] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -163,6 +163,7 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", onDat
             <input
               value={nurseName}
               onChange={(e) => setNurseName(e.target.value)}
+              placeholder="Enter outgoing nurse name"
               className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
@@ -172,6 +173,7 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", onDat
             <input
               value={shiftLabel}
               onChange={(e) => setShiftLabel(e.target.value)}
+              placeholder="e.g. Morning Shift (08:00-16:00)"
               className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
@@ -193,6 +195,7 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", onDat
               rows={2}
               value={tasksRaw}
               onChange={(e) => setTasksRaw(e.target.value)}
+              placeholder="Enter pending tasks (one per line)"
               className="w-full rounded-lg border border-border px-3 py-2 text-sm"
             />
           </div>

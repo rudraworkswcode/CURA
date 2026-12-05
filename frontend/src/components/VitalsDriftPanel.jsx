@@ -7,11 +7,11 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole, actorNa
   const [logRole, setLogRole] = useState(actorRole === "nurse" ? "nurse" : "caregiver");
   const [data, setData] = useState(null);
   const [form, setForm] = useState({
-    systolic_bp: 132,
-    diastolic_bp: 82,
-    fasting_glucose_mg_dl: 124,
-    spo2_percent: 98,
-    med_stock_days_remaining: 7,
+    systolic_bp: "",
+    diastolic_bp: "",
+    fasting_glucose_mg_dl: "",
+    spo2_percent: "",
+    med_stock_days_remaining: "",
     notes: "",
   });
   const [lastResult, setLastResult] = useState(null);
@@ -135,6 +135,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole, actorNa
                   type="number"
                   value={form.systolic_bp}
                   onChange={(e) => setForm({ ...form, systolic_bp: e.target.value })}
+                  placeholder="mmHg"
                   className="w-full rounded-lg border border-border px-2.5 py-2 text-sm"
                   required
                 />
@@ -145,6 +146,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole, actorNa
                   type="number"
                   value={form.diastolic_bp}
                   onChange={(e) => setForm({ ...form, diastolic_bp: e.target.value })}
+                  placeholder="mmHg"
                   className="w-full rounded-lg border border-border px-2.5 py-2 text-sm"
                   required
                 />
@@ -155,6 +157,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole, actorNa
                   type="number"
                   value={form.fasting_glucose_mg_dl}
                   onChange={(e) => setForm({ ...form, fasting_glucose_mg_dl: e.target.value })}
+                  placeholder="mg/dL"
                   className="w-full rounded-lg border border-border px-2.5 py-2 text-sm"
                   required
                 />
@@ -165,6 +168,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole, actorNa
                   type="number"
                   value={form.spo2_percent}
                   onChange={(e) => setForm({ ...form, spo2_percent: e.target.value })}
+                  placeholder="%"
                   className="w-full rounded-lg border border-border px-2.5 py-2 text-sm"
                   required
                 />
@@ -175,6 +179,7 @@ export default function VitalsDriftPanel({ patient, actorRole, userRole, actorNa
                   type="number"
                   value={form.med_stock_days_remaining}
                   onChange={(e) => setForm({ ...form, med_stock_days_remaining: e.target.value })}
+                  placeholder="days"
                   className="w-full rounded-lg border border-border px-2.5 py-2 text-sm"
                   required
                 />

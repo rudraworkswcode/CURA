@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   HeartHandshake,
@@ -38,73 +38,66 @@ const ROLE_CARDS = [
   },
 ];
 
-export default function LandingPage({ onOpenAuth, theme, onToggleTheme }) {
-  const [introStage, setIntroStage] = useState("intro"); // "intro" | "opening" | "ready"
-
-  useEffect(() => {
-    if (introStage !== "opening") return undefined;
+export default function LandingPage({
+  onOpenAuth,
+  theme,
+  onToggleTheme,
+  skipInitialIntro = false,
+  onIntroComplete,
+}) {
+  const [introStage, setIntroStage] = useState(() => {
+    if (skipInitialIntro) return "ready";
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setIntroStage("ready"), prefersReduced ? 450 : 3400);
-    return () => window.clearTimeout(timer);
+    return prefersReduced ? "ready" : "intro";
+  }); // "intro" | "opening" | "fading" | "ready"
+
+  const onIntroCompleteRef = useRef(onIntroComplete);
+  onIntroCompleteRef.current = onIntroComplete;
+
+  useEffect(() => {
+    if (introStage === "intro") {
+      const timer = window.setTimeout(() => setIntroStage("opening"), 420);
+      return () => window.clearTimeout(timer);
+    }
+    if (introStage === "opening") {
+      const timer = window.setTimeout(() => setIntroStage("fading"), 3150);
+      return () => window.clearTimeout(timer);
+    }
+    if (introStage === "fading") {
+      const timer = window.setTimeout(() => {
+        setIntroStage("ready");
+        onIntroCompleteRef.current?.();
+      }, 450);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
   }, [introStage]);
 
-  if (introStage !== "ready") {
-    const isOpening = introStage === "opening";
-    return (
-      <div
-        className={`fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center gap-[18px] overflow-hidden select-none ${
-          isOpening ? "cura-splash-open" : ""
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setIntroStage("opening")}
-          aria-label="Open cura"
-          aria-expanded={isOpening}
-          className="cura-splash-icon grid place-items-center cursor-pointer border-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-primary"
-        >
-          <CuraLeafMark
-            className="cura-splash-mark col-start-1 row-start-1 text-white"
-            stroke="currentColor"
-          />
-          <CuraAnimatedWordmark className="cura-splash-word col-start-1 row-start-1 text-white" />
-        </button>
-
-        {!isOpening ? (
-          <div className="flex flex-col items-center gap-1.5 text-center">
-            <p className="text-[15px] tracking-[0.04em] text-ink/90">
-              cura · tap to open
-            </p>
-            <p className="text-xs text-muted">Care, Upkeep &amp; Relief Application System</p>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIntroStage("ready")}
-            className="fixed bottom-8 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/30 px-4 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
-          >
-            Continue <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        )}
-
-        {!isOpening && (
-          <button
-            type="button"
-            onClick={() => setIntroStage("ready")}
-            className="fixed bottom-7 inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-burnt transition-colors"
-          >
-            Skip intro <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-    );
-  }
+  const showSplash = introStage !== "ready";
+  const isOpening = introStage === "opening" || introStage === "fading";
+  const isFading = introStage === "fading";
 
   return (
     <div className="min-h-screen bg-surface text-ink relative overflow-x-hidden animate-cura-in">
+      {showSplash && (
+        <div
+          aria-hidden={isFading}
+          className={`fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ${
+            isOpening ? "cura-splash-open" : ""
+          } ${isFading ? "opacity-0 pointer-events-none" : "opacity-100"}`}
+        >
+          <div className="cura-splash-icon grid place-items-center">
+            <CuraLeafMark
+              className="cura-splash-mark col-start-1 row-start-1 text-white"
+              stroke="currentColor"
+            />
+            <CuraAnimatedWordmark className="cura-splash-word col-start-1 row-start-1 text-white" />
+          </div>
+        </div>
+      )}
       {/* Subtle Tiffany & Burnt Orange ambient light */}
       <div
         aria-hidden="true"

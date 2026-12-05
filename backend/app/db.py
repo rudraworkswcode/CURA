@@ -428,6 +428,8 @@ class CuraStore:
         payload.setdefault("id", str(uuid4()))
         if table == "vitals_logs":
             payload.setdefault("recorded_at", _now_iso())
+        elif table == "sliding_scale_rules":
+            payload.setdefault("approved_at", _now_iso())
         elif table != "volunteers":
             payload.setdefault("created_at", _now_iso())
         return payload

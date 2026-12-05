@@ -71,3 +71,33 @@ def test_timeline_shift_handoff_and_telegram_preview_clear(client):
     cleared = client.delete("/api/v1/telegram/preview").json()
     assert cleared["cleared"] is True
     assert client.get("/api/v1/telegram/preview").json()["total"] == 0
+
+
+def test_create_patient_onboarding_starts_with_clean_empty_regimen(client):
+    res = client.post(
+        "/api/v1/patients",
+        json={
+            "full_name": "Savitri Deshpande",
+            "age": 70,
+            "city": "Bengaluru",
+            "pincode": "560001",
+            "chronic_conditions": ["hypertension"],
+            "allergies": ["lactose"],
+            "nurse_assisted_mode": False,
+            "doctor_name": "Dr. Rao",
+            "caregiver_name": "Rishik M",
+            "daily_sodium_limit_mg": 50.0,
+        },
+    )
+    assert res.status_code == 201
+    created = res.json()
+    assert created["full_name"] == "Savitri Deshpande"
+    assert created["caregiver_name"] == "Rishik M"
+    assert created["nurse_assisted_mode"] is False
+
+    profile = client.get(f"/api/v1/patients/{created['id']}/excipients/profile").json()
+    assert profile["active_prescriptions"] == []
+    assert profile["unresolved_alerts"] == []
+
+    vitals = client.get(f"/api/v1/patients/{created['id']}/vitals").json()
+    assert vitals["logs"] == []

@@ -4,8 +4,8 @@ import { curaApi } from "../api/client";
 
 export default function RefillPanel({ patient, onDataMutated }) {
   const [dispatches, setDispatches] = useState([]);
-  const [medsText, setMedsText] = useState("Telmisartan 40 mg, Metformin 500 mg SR");
-  const [stockDays, setStockDays] = useState(2);
+  const [medsText, setMedsText] = useState("");
+  const [stockDays, setStockDays] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -63,6 +63,7 @@ export default function RefillPanel({ patient, onDataMutated }) {
             <input
               value={medsText}
               onChange={(e) => setMedsText(e.target.value)}
+              placeholder="Enter medications to refill"
               className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
@@ -75,6 +76,7 @@ export default function RefillPanel({ patient, onDataMutated }) {
               max={30}
               value={stockDays}
               onChange={(e) => setStockDays(e.target.value)}
+              placeholder="Days left"
               className="w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />

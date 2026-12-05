@@ -19,6 +19,12 @@ export const curaApi = {
   getHealth: () => request("/health"),
   listPatients: () => request("/patients"),
   getPatient: (id) => request(`/patients/${id}`),
+  createPatient: (payload) =>
+    request("/patients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
 
   updateCareMode: (id, nurseAssistedMode, updatedByRole = "caregiver") =>
     request(`/patients/${id}/care-mode`, {

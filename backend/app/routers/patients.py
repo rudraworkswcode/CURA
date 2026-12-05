@@ -3,16 +3,28 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.db import CuraStore, get_store
+from app.db import CuraStore, DEFAULT_SLIDING_SCALE_JSON, get_store
 from app.schemas import (
     CareModeUpdateRequest,
     CareModeUpdateResponse,
+    PatientCreateRequest,
     PatientDetail,
     PatientListResponse,
     PatientSummary,
 )
 
 router = APIRouter(prefix="/patients", tags=["Patients & Care Mode"])
+
+_CITY_COORDS: dict[str, tuple[float, float]] = {
+    "pune": (18.5204, 73.8567),
+    "bengaluru": (12.9716, 77.5946),
+    "bangalore": (12.9716, 77.5946),
+    "mumbai": (19.0760, 72.8777),
+    "delhi": (28.6139, 77.2090),
+    "new delhi": (28.6139, 77.2090),
+    "chennai": (13.0827, 80.2707),
+    "hyderabad": (17.3850, 78.4867),
+}
 
 
 def require_patient(store: CuraStore, patient_id: str) -> dict:
@@ -29,6 +41,57 @@ def require_patient(store: CuraStore, patient_id: str) -> dict:
 def list_patients(store: CuraStore = Depends(get_store)) -> PatientListResponse:
     rows = store.select("patients", order_by="created_at", desc=False)
     return PatientListResponse(patients=[PatientSummary(**r) for r in rows])
+
+
+@router.post("", response_model=PatientSummary, status_code=201)
+def create_patient(
+    body: PatientCreateRequest,
+    store: CuraStore = Depends(get_store),
+) -> PatientSummary:
+    lat, lon = _CITY_COORDS.get(body.city.strip().lower(), (20.5937, 78.9629))
+    created = store.insert(
+        "patients",
+        {
+            "full_name": body.full_name.strip(),
+            "age": body.age,
+            "city": body.city.strip(),
+            "pincode": body.pincode.strip(),
+            "latitude": lat,
+            "longitude": lon,
+            "chronic_conditions": [c.strip() for c in body.chronic_conditions if c.strip()],
+            "allergies": [a.strip().lower() for a in body.allergies if a.strip()],
+            "nurse_assisted_mode": body.nurse_assisted_mode,
+            "dosage_locked": False,
+            "dosage_lock_reason": None,
+            "dosage_locked_at": None,
+            "doctor_name": body.doctor_name.strip(),
+            "doctor_telegram_chat_id": body.doctor_telegram_chat_id.strip() or "SYNTH_DOC_CUSTOM",
+            "caregiver_name": body.caregiver_name.strip(),
+            "caregiver_telegram_chat_id": body.caregiver_telegram_chat_id.strip() or "SYNTH_CG_CUSTOM",
+            "daily_sodium_limit_mg": body.daily_sodium_limit_mg,
+        },
+    )
+    store.insert(
+        "sliding_scale_rules",
+        {
+            "patient_id": created["id"],
+            "approved_by_doctor": body.doctor_name.strip(),
+            "rules_json": DEFAULT_SLIDING_SCALE_JSON,
+        },
+    )
+    store.insert(
+        "care_events",
+        {
+            "patient_id": created["id"],
+            "event_type": "care_mode_change",
+            "actor_role": "caregiver",
+            "title": "Patient Care Profile Created",
+            "summary": f"{created['full_name']} onboarded by {created['caregiver_name']} in {'Nurse-Assisted Mode' if created['nurse_assisted_mode'] else 'Caregiver-Led Mode'}.",
+            "severity": "info",
+            "metadata": {"nurse_assisted_mode": created["nurse_assisted_mode"]},
+        },
+    )
+    return PatientSummary(**created)
 
 
 @router.get("/{patient_id}", response_model=PatientDetail)
