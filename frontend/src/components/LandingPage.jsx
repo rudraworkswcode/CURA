@@ -43,21 +43,15 @@ export default function LandingPage({
   theme,
   onToggleTheme,
 }) {
-  const [introStage, setIntroStage] = useState(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return prefersReduced ? "ready" : "intro";
-  }); // "intro" | "opening" | "fading" | "ready"
+  const [introStage, setIntroStage] = useState("intro"); // "intro" | "opening" | "fading" | "ready"
 
   useEffect(() => {
     if (introStage === "intro") {
-      const timer = window.setTimeout(() => setIntroStage("opening"), 420);
+      const timer = window.setTimeout(() => setIntroStage("opening"), 650);
       return () => window.clearTimeout(timer);
     }
     if (introStage === "opening") {
-      const timer = window.setTimeout(() => setIntroStage("fading"), 3150);
+      const timer = window.setTimeout(() => setIntroStage("fading"), 3250);
       return () => window.clearTimeout(timer);
     }
     if (introStage === "fading") {
@@ -74,23 +68,25 @@ export default function LandingPage({
   const isFading = introStage === "fading";
 
   return (
-    <div className="min-h-screen bg-surface text-ink relative overflow-x-hidden animate-cura-in">
+    <>
       {showSplash && (
         <div
           aria-hidden={isFading}
-          className={`fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ${
+          data-splash-stage={introStage}
+          className={`fixed inset-0 z-[60] bg-surface flex flex-col items-center justify-center overflow-hidden select-none transition-opacity duration-500 ${
             isOpening ? "cura-splash-open" : ""
           } ${isFading ? "opacity-0 pointer-events-none" : "opacity-100"}`}
         >
-          <div className="cura-splash-icon grid place-items-center">
+          <div className="cura-splash-icon">
             <CuraLeafMark
-              className="cura-splash-mark col-start-1 row-start-1 text-white"
+              className="cura-splash-mark text-white"
               stroke="currentColor"
             />
-            <CuraAnimatedWordmark className="cura-splash-word col-start-1 row-start-1 text-white" />
+            <CuraAnimatedWordmark className="cura-splash-word text-white" />
           </div>
         </div>
       )}
+      <div className="min-h-screen bg-surface text-ink relative overflow-x-hidden animate-cura-in">
       {/* Subtle Tiffany & Burnt Orange ambient light */}
       <div
         aria-hidden="true"
@@ -385,5 +381,6 @@ export default function LandingPage({
         </div>
       </main>
     </div>
+    </>
   );
 }

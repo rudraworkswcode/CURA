@@ -58,6 +58,8 @@ html {
   height: 200px;
   border-radius: 50%;
   background: #0abab5;
+  display: grid;
+  place-items: center;
   box-shadow: 0 10px 30px rgba(10, 186, 181, 0.35);
   transition:
     width 0.6s cubic-bezier(0.65, 0, 0.25, 1),
@@ -66,8 +68,13 @@ html {
     box-shadow 0.6s;
 }
 
+.cura-splash-icon > svg {
+  grid-area: 1 / 1;
+}
+
 .cura-splash-open .cura-splash-icon {
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
   border-radius: 0;
   box-shadow: none;
@@ -175,16 +182,8 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cura-splash-icon,
-  .cura-splash-word,
-  .cura-splash-mark,
   .animate-cura-in {
     transition: none !important;
-    animation: none !important;
-  }
-  .cura-splash-open .cura-word-stroke,
-  .cura-splash-open .cura-word-dot,
-  .cura-splash-open .cura-word-leaf {
     animation: none !important;
   }
 }
