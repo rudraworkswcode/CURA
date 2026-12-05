@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -20,6 +21,7 @@ import {
   Phone,
   ShieldAlert,
   Stethoscope,
+  Trash2,
   XCircle,
 } from "lucide-react-native";
 import { curaApi } from "../api/client";
@@ -30,44 +32,55 @@ import { NurseHireRequestRecord, NurseTabParamList } from "../types/cura";
 
 type Props = BottomTabScreenProps<NurseTabParamList, "Requests">;
 
+const DISMISSED_STORAGE_KEY = "cura_nurse_dismissed_declined_requests_v1";
+
 const STATUS_TABS = [
-  { id: "all", label: "All" },
+  { id: "active", label: "Active" },
   { id: "pending", label: "Pending" },
   { id: "confirmed", label: "Confirmed" },
   { id: "declined", label: "Declined" },
 ] as const;
 
-const CLINICS = [
-  { id: "", label: "All Clinics" },
-  { id: "nightingales-bengaluru", label: "Nightingales" },
-  { id: "portea-bengaluru", label: "Portea" },
-  { id: "anvayaa-bengaluru", label: "Anvayaa" },
-] as const;
+type StatusTabId = (typeof STATUS_TABS)[number]["id"];
 
 export function CareRequestsScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const { activeNurse, refreshKey, selectPatient, notifyDataMutated, refreshPatients } =
     useNurse();
 
-  const [requests, setRequests] = useState<NurseHireRequestRecord[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [clinicFilter, setClinicFilter] = useState<string>("");
+  const [allRequests, setAllRequests] = useState<NurseHireRequestRecord[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StatusTabId>("active");
   const [busyId, setBusyId] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    AsyncStorage.getItem(DISMISSED_STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setDismissedIds(parsed.filter((id): id is string => typeof id === "string"));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const persistDismissed = useCallback((nextIds: string[]) => {
+    setDismissedIds(nextIds);
+    AsyncStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify(nextIds)).catch(() => {});
+  }, []);
 
   const loadRequests = useCallback(async () => {
     const seq = ++reqSeqRef.current;
     setLoading(true);
     setError("");
     try {
-      const res = await curaApi.listNurseRequests({
-        status: statusFilter === "all" ? "" : statusFilter,
-        clinicId: clinicFilter,
-      });
+      const res = await curaApi.listNurseRequests({});
       if (seq !== reqSeqRef.current) return;
-      setRequests(res.requests || []);
+      setAllRequests(res.requests || []);
     } catch (err) {
       if (seq !== reqSeqRef.current) return;
       setError(err instanceof Error ? err.message : "Load failed");
@@ -76,7 +89,7 @@ export function CareRequestsScreen({ navigation }: Props) {
         setLoading(false);
       }
     }
-  }, [statusFilter, clinicFilter]);
+  }, []);
 
   useEffect(() => {
     loadRequests();
@@ -87,6 +100,26 @@ export function CareRequestsScreen({ navigation }: Props) {
       loadRequests();
       refreshPatients(null, true);
     }, [loadRequests, refreshPatients])
+  );
+
+  const dismissedSet = useMemo(() => new Set(dismissedIds), [dismissedIds]);
+
+  const visibleRequests = useMemo(() => {
+    return allRequests.filter((req) => {
+      if (dismissedSet.has(req.id)) return false;
+      if (statusFilter === "active") {
+        return req.status === "pending" || req.status === "confirmed";
+      }
+      return req.status === statusFilter;
+    });
+  }, [allRequests, dismissedSet, statusFilter]);
+
+  const declinedVisibleIds = useMemo(
+    () =>
+      allRequests
+        .filter((r) => r.status === "declined" && !dismissedSet.has(r.id))
+        .map((r) => r.id),
+    [allRequests, dismissedSet]
   );
 
   async function handleRespond(
@@ -103,6 +136,10 @@ export function CareRequestsScreen({ navigation }: Props) {
         responder_name: responder,
         response_note: decision === "confirmed" ? `Confirmed by ${responder}` : "Declined",
       });
+      // Immediately update local state so declined requests vanish from Active/Pending instantly
+      setAllRequests((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
       await loadRequests();
       notifyDataMutated(updated.patient_id);
     } catch (err) {
@@ -110,6 +147,17 @@ export function CareRequestsScreen({ navigation }: Props) {
     } finally {
       setBusyId("");
     }
+  }
+
+  function handleDismissDeclined(requestId: string) {
+    if (dismissedSet.has(requestId)) return;
+    persistDismissed([...dismissedIds, requestId]);
+  }
+
+  function handleClearAllDeclined() {
+    if (declinedVisibleIds.length === 0) return;
+    const merged = Array.from(new Set([...dismissedIds, ...declinedVisibleIds]));
+    persistDismissed(merged);
   }
 
   function openRounds(patientId: string, target: "Vitals" | "Handoff") {
@@ -136,71 +184,53 @@ export function CareRequestsScreen({ navigation }: Props) {
         />
       }
     >
-      {/* Status Filters */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
-        {STATUS_TABS.map((tab) => {
-          const active = statusFilter === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => setStatusFilter(tab.id)}
-              style={[
-                styles.filterPill,
-                {
-                  backgroundColor: active ? colors.primary : colors.card,
-                  borderColor: active ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <Text
+      {/* Status Filters Only (No Clinic Filter) */}
+      <View style={styles.filterBar}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => setStatusFilter(tab.id)}
                 style={[
-                  styles.filterText,
-                  { color: active ? colors.white : colors.muted },
+                  styles.filterPill,
+                  {
+                    backgroundColor: active ? colors.primary : colors.card,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
                 ]}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+                <Text
+                  style={[
+                    styles.filterText,
+                    { color: active ? colors.white : colors.muted },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
-      {/* Clinic Filters */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
-        {CLINICS.map((opt) => {
-          const active = clinicFilter === opt.id;
-          return (
-            <Pressable
-              key={opt.id || "all"}
-              onPress={() => setClinicFilter(opt.id)}
-              style={[
-                styles.clinicPill,
-                {
-                  backgroundColor: active ? colors.tiffanySoft : colors.card,
-                  borderColor: active ? colors.tiffany : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.clinicText,
-                  { color: active ? colors.ink : colors.muted },
-                ]}
-              >
-                {opt.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+        {statusFilter === "declined" && declinedVisibleIds.length > 0 && (
+          <Pressable
+            onPress={handleClearAllDeclined}
+            style={[
+              styles.clearBtn,
+              { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
+            ]}
+          >
+            <Trash2 size={12} color={colors.danger} />
+            <Text style={[styles.clearText, { color: colors.danger }]}>Clear</Text>
+          </Pressable>
+        )}
+      </View>
 
       {Boolean(error) && (
         <View
@@ -213,7 +243,7 @@ export function CareRequestsScreen({ navigation }: Props) {
         </View>
       )}
 
-      {requests.length === 0 ? (
+      {visibleRequests.length === 0 ? (
         <View
           style={[
             styles.emptyCard,
@@ -226,9 +256,10 @@ export function CareRequestsScreen({ navigation }: Props) {
           </Text>
         </View>
       ) : (
-        requests.map((req) => {
+        visibleRequests.map((req) => {
           const isPending = req.status === "pending";
           const isConfirmed = req.status === "confirmed";
+          const isDeclined = req.status === "declined";
           const isBusy = busyId === req.id;
           const primaryDoc = req.treating_doctors?.[0];
 
@@ -385,10 +416,7 @@ export function CareRequestsScreen({ navigation }: Props) {
                 <View style={styles.actionRow}>
                   <Pressable
                     onPress={() => openRounds(req.patient_id, "Vitals")}
-                    style={[
-                      styles.jumpBtn,
-                      { backgroundColor: colors.tiffanySoft },
-                    ]}
+                    style={[styles.jumpBtn, { backgroundColor: colors.tiffanySoft }]}
                   >
                     <Text style={[styles.jumpText, { color: colors.ink }]}>Vitals</Text>
                     <ArrowRight size={13} color={colors.ink} />
@@ -403,6 +431,22 @@ export function CareRequestsScreen({ navigation }: Props) {
                     <Text style={[styles.jumpText, { color: colors.ink }]}>Handoff</Text>
                   </Pressable>
                 </View>
+              ) : isDeclined ? (
+                <Pressable
+                  onPress={() => handleDismissDeclined(req.id)}
+                  style={[
+                    styles.removeDeclinedBtn,
+                    {
+                      backgroundColor: colors.dangerSoft,
+                      borderColor: colors.dangerBorder,
+                    },
+                  ]}
+                >
+                  <Trash2 size={13} color={colors.danger} />
+                  <Text style={[styles.removeDeclinedText, { color: colors.danger }]}>
+                    Remove
+                  </Text>
+                </Pressable>
               ) : null}
             </View>
           );
@@ -418,6 +462,11 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingBottom: 24,
   },
+  filterBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   filterRow: {
     gap: 6,
   },
@@ -431,15 +480,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
   },
-  clinicPill: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
+  clearBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: RADII.pill,
     borderWidth: 1,
   },
-  clinicText: {
+  clearText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   errBox: {
     borderRadius: RADII.md,
@@ -591,6 +643,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   jumpText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  removeDeclinedBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+  },
+  removeDeclinedText: {
     fontSize: 12,
     fontWeight: "700",
   },

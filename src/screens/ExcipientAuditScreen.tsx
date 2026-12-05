@@ -45,14 +45,6 @@ import {
 
 type Props = BottomTabScreenProps<NurseTabParamList, "Excipients">;
 
-const ALLOWED_IMAGE_MIME = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-]);
-const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
-
 function getCategoryStyle(category: ExcipientCategory | string, colors: CuraColors) {
   switch (category) {
     case "allergen":
@@ -155,55 +147,77 @@ export function ExcipientAuditScreen({ navigation }: Props) {
   function handlePickerResult(result: ImagePicker.ImagePickerResult) {
     if (result.canceled || !result.assets || result.assets.length === 0) return;
     const asset = result.assets[0];
-    const fileName =
-      asset.fileName || asset.uri.split("/").pop() || `rx-${Date.now()}.jpg`;
-    const mimeType = (asset.mimeType || "").toLowerCase();
-    const validMime = mimeType ? ALLOWED_IMAGE_MIME.has(mimeType) : false;
-    const validExt = ALLOWED_IMAGE_EXT.test(fileName);
-
-    if (mimeType && !validMime && !validExt) {
-      setSelectedImage(null);
-      setErrorState({ message: "Use JPG, PNG, or WEBP", code: "INVALID_IMAGE_TYPE" });
+    if (!asset.uri) {
+      setErrorState({ message: "Image URI unavailable", code: "EMPTY_IMAGE" });
       return;
     }
 
+    const rawMime = (asset.mimeType || "").toLowerCase();
+    const mimeType =
+      rawMime === "image/png" || rawMime === "image/webp" ? rawMime : "image/jpeg";
+    const ext =
+      mimeType === "image/png" ? ".png" : mimeType === "image/webp" ? ".webp" : ".jpg";
+    const fileName =
+      asset.fileName || asset.uri.split("/").pop() || `rx-${Date.now()}${ext}`;
+
     setErrorState(null);
+    setAnalysis(null);
     setSelectedImage({
       uri: asset.uri,
       fileName,
-      mimeType: validMime ? mimeType : "image/jpeg",
+      mimeType,
       fileSize: asset.fileSize,
     });
   }
 
   async function handleChooseFromGallery() {
     setErrorState(null);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      setErrorState({ message: "Permission denied", code: "PERMISSION_DENIED" });
-      return;
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setErrorState({ message: "Photo permission denied", code: "PERMISSION_DENIED" });
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.65,
+        exif: false,
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      handlePickerResult(result);
+    } catch (err) {
+      setErrorState({
+        message: err instanceof Error ? err.message : "Gallery error",
+        code: "PICKER_ERROR",
+      });
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: false,
-      quality: 0.85,
-    });
-    handlePickerResult(result);
   }
 
   async function handleCaptureWithCamera() {
     setErrorState(null);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      setErrorState({ message: "Permission denied", code: "PERMISSION_DENIED" });
-      return;
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setErrorState({ message: "Camera permission denied", code: "PERMISSION_DENIED" });
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.65,
+        exif: false,
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      handlePickerResult(result);
+    } catch (err) {
+      setErrorState({
+        message: err instanceof Error ? err.message : "Camera error",
+        code: "CAMERA_ERROR",
+      });
     }
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ["images"],
-      allowsEditing: false,
-      quality: 0.85,
-    });
-    handlePickerResult(result);
   }
 
   async function handleManualSubmit() {
@@ -228,7 +242,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
       notifyDataMutated(selectedPatient.id);
     } catch (err) {
       setErrorState({
-        message: err instanceof Error ? err.message : "Failed",
+        message: err instanceof Error ? err.message : "Analysis failed",
         code: err instanceof CuraApiError ? err.errorCode : "API_ERROR",
       });
     } finally {
@@ -237,7 +251,11 @@ export function ExcipientAuditScreen({ navigation }: Props) {
   }
 
   async function handleImageSubmit() {
-    if (!selectedPatient || !selectedImage) return;
+    if (!selectedPatient) return;
+    if (!selectedImage) {
+      setErrorState({ message: "Pick or capture a photo first", code: "MISSING_IMAGE" });
+      return;
+    }
     setBusy(true);
     setErrorState(null);
     try {
@@ -252,7 +270,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
       notifyDataMutated(selectedPatient.id);
     } catch (err) {
       setErrorState({
-        message: err instanceof Error ? err.message : "OCR failed",
+        message: err instanceof Error ? err.message : "OCR scan failed",
         code: err instanceof CuraApiError ? err.errorCode : "OCR_ERROR",
       });
     } finally {
@@ -538,7 +556,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
               >
                 {busy && <ActivityIndicator size="small" color={colors.white} />}
                 <Text style={[styles.primaryBtnText, { color: colors.white }]}>
-                  Analyze
+                  {busy ? "Checking..." : "Analyze"}
                 </Text>
               </Pressable>
             </View>
@@ -548,6 +566,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
             <View style={styles.actionRow}>
               <Pressable
                 onPress={handleChooseFromGallery}
+                disabled={busy}
                 style={[
                   styles.pickerBtn,
                   { backgroundColor: colors.surface, borderColor: colors.border },
@@ -559,6 +578,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
 
               <Pressable
                 onPress={handleCaptureWithCamera}
+                disabled={busy}
                 style={[
                   styles.pickerBtn,
                   { backgroundColor: colors.primarySoft, borderColor: colors.primary },
@@ -579,14 +599,21 @@ export function ExcipientAuditScreen({ navigation }: Props) {
                 ]}
               >
                 <Image source={{ uri: selectedImage.uri }} style={styles.previewThumb} />
-                <Text
-                  style={[styles.previewName, { color: colors.ink, flex: 1 }]}
-                  numberOfLines={1}
-                >
-                  {selectedImage.fileName}
-                </Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    style={[styles.previewName, { color: colors.ink }]}
+                    numberOfLines={1}
+                  >
+                    {selectedImage.fileName}
+                  </Text>
+                  {selectedImage.fileSize ? (
+                    <Text style={[styles.previewSize, { color: colors.muted }]}>
+                      {(selectedImage.fileSize / 1024).toFixed(0)} KB
+                    </Text>
+                  ) : null}
+                </View>
                 <Pressable onPress={() => setSelectedImage(null)} disabled={busy}>
-                  <X size={15} color={colors.muted} />
+                  <X size={16} color={colors.muted} />
                 </Pressable>
               </View>
             )}
@@ -603,7 +630,9 @@ export function ExcipientAuditScreen({ navigation }: Props) {
               ]}
             >
               {busy && <ActivityIndicator size="small" color={colors.white} />}
-              <Text style={[styles.primaryBtnText, { color: colors.white }]}>Scan</Text>
+              <Text style={[styles.primaryBtnText, { color: colors.white }]}>
+                {busy ? "Scanning..." : "Scan Photo"}
+              </Text>
             </Pressable>
           </View>
         )}
@@ -616,41 +645,80 @@ export function ExcipientAuditScreen({ navigation }: Props) {
             ]}
           >
             <Text style={[styles.errText, { color: colors.dangerText }]}>
+              {errorState.code ? `[${errorState.code}] ` : ""}
               {errorState.message}
             </Text>
           </View>
         )}
 
         {analysis && (
-          <View
-            style={[
-              styles.analysisBanner,
-              {
-                backgroundColor:
-                  analysis.conflicts.length > 0 ? colors.dangerSoft : colors.safeSoft,
-                borderColor:
-                  analysis.conflicts.length > 0 ? colors.dangerBorder : colors.safeBorder,
-              },
-            ]}
-          >
-            {analysis.conflicts.length > 0 ? (
-              <ShieldAlert size={15} color={colors.danger} />
-            ) : (
-              <Pill size={15} color={colors.safe} />
-            )}
-            <Text
+          <View style={{ gap: 7 }}>
+            <View
               style={[
-                styles.analysisTitle,
+                styles.analysisBanner,
                 {
-                  color:
-                    analysis.conflicts.length > 0 ? colors.dangerText : colors.safeText,
+                  backgroundColor:
+                    analysis.conflicts.length > 0 ? colors.dangerSoft : colors.safeSoft,
+                  borderColor:
+                    analysis.conflicts.length > 0 ? colors.dangerBorder : colors.safeBorder,
                 },
               ]}
             >
-              {analysis.conflicts.length > 0
-                ? `${analysis.conflicts.length} Conflict(s)`
-                : "No Conflicts"}
-            </Text>
+              {analysis.conflicts.length > 0 ? (
+                <ShieldAlert size={15} color={colors.danger} />
+              ) : (
+                <Pill size={15} color={colors.safe} />
+              )}
+              <Text
+                style={[
+                  styles.analysisTitle,
+                  {
+                    color:
+                      analysis.conflicts.length > 0 ? colors.dangerText : colors.safeText,
+                  },
+                ]}
+              >
+                {analysis.conflicts.length > 0
+                  ? `${analysis.conflicts.length} Conflict(s)${
+                      analysis.doctor_escalation_sent ? " · Escalated" : ""
+                    }`
+                  : `Safe · ${analysis.analyzed_medications.length} Med(s)`}
+              </Text>
+            </View>
+
+            {analysis.analyzed_medications.map((med, i) => (
+              <View
+                key={`${med.prescription_id || med.brand_name}-${i}`}
+                style={[
+                  styles.extractedRow,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.rxBrand, { color: colors.ink }]}>
+                  {med.brand_name}
+                </Text>
+                <Text style={[styles.rxMeta, { color: colors.muted }]}>
+                  {med.active_salt} ({med.strength}) · {med.doses_per_day}x/d
+                </Text>
+              </View>
+            ))}
+
+            {analysis.conflicts.map((c) => (
+              <View
+                key={c.id}
+                style={[
+                  styles.conflictPillRow,
+                  {
+                    backgroundColor: colors.dangerSoft,
+                    borderColor: colors.dangerBorder,
+                  },
+                ]}
+              >
+                <Text style={[styles.conflictName, { color: colors.dangerText }]}>
+                  {c.severity.toUpperCase()} · {c.excipient_name} ({c.brand_name})
+                </Text>
+              </View>
+            ))}
           </View>
         )}
       </View>
@@ -998,13 +1066,16 @@ const styles = StyleSheet.create({
     padding: 7,
   },
   previewThumb: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: RADII.sm,
   },
   previewName: {
     fontSize: 12,
     fontWeight: "600",
+  },
+  previewSize: {
+    fontSize: 10,
   },
   errBox: {
     borderRadius: RADII.md,
@@ -1014,6 +1085,7 @@ const styles = StyleSheet.create({
   errText: {
     fontSize: 12,
     fontWeight: "600",
+    lineHeight: 16,
   },
   analysisBanner: {
     flexDirection: "row",
@@ -1026,6 +1098,13 @@ const styles = StyleSheet.create({
   analysisTitle: {
     fontSize: 12,
     fontWeight: "700",
+  },
+  extractedRow: {
+    borderRadius: RADII.sm,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    gap: 2,
   },
   allergyTag: {
     paddingHorizontal: 8,

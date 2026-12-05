@@ -73,7 +73,6 @@ export function setActiveApiBaseUrl(nextUrl: string): string {
 
 export async function hydrateStoredApiUrl(): Promise<string> {
   try {
-    // Discard any legacy local IP override from older builds
     await AsyncStorage.removeItem(LEGACY_API_URL_KEY).catch(() => {});
     const stored = await AsyncStorage.getItem(API_URL_STORAGE_KEY);
     if (stored && stored.trim() && !isLocalOnlyUrl(stored)) {
@@ -199,9 +198,19 @@ async function request<T>(
   }
 }
 
-function normalizeUploadImageMeta(asset: PickedImageAsset): { name: string; type: string } {
+function normalizeUploadImageMeta(asset: PickedImageAsset): {
+  uri: string;
+  name: string;
+  type: string;
+} {
+  const rawUri = (asset.uri || "").trim();
+  const uri =
+    rawUri && !/^(file|content|ph|assets-library|https?):\/\//i.test(rawUri)
+      ? `file://${rawUri}`
+      : rawUri;
+
   const rawMime = (asset.mimeType || "").toLowerCase().split(";")[0].trim();
-  const rawName = (asset.fileName || asset.uri.split("/").pop() || "prescription.jpg").trim();
+  const rawName = (asset.fileName || rawUri.split("/").pop() || "prescription.jpg").trim();
 
   let mimeType = "image/jpeg";
   let ext = ".jpg";
@@ -212,16 +221,75 @@ function normalizeUploadImageMeta(asset: PickedImageAsset): { name: string; type
   } else if (rawMime === "image/webp" || /\.webp$/i.test(rawName)) {
     mimeType = "image/webp";
     ext = ".webp";
-  } else if (rawMime === "image/jpeg" || rawMime === "image/jpg" || /\.jpe?g$/i.test(rawName)) {
+  } else {
     mimeType = "image/jpeg";
     ext = ".jpg";
   }
 
-  const hasValidExt = /\.(jpe?g|png|webp)$/i.test(rawName);
-  const safeName = hasValidExt
-    ? rawName
-    : `${rawName.replace(/\.[^.]+$/, "") || "prescription"}${ext}`;
-  return { name: safeName, type: mimeType };
+  const baseName = rawName.replace(/\?.*$/, "").replace(/\.[^.]+$/, "") || "prescription";
+  const safeName = `${baseName}${ext}`;
+  return { uri, name: safeName, type: mimeType };
+}
+
+/**
+ * Native XMLHttpRequest multipart uploader for React Native (Expo Go).
+ * Avoids Android OkHttp fetch + FormData / AbortSignal network bugs.
+ */
+function uploadMultipart<T>(
+  path: string,
+  formData: FormData,
+  timeoutMs = 90000
+): Promise<T> {
+  const url = `${activeBaseUrl}${path}`;
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.timeout = timeoutMs;
+    xhr.setRequestHeader("Accept", "application/json");
+
+    xhr.onload = () => {
+      const text = xhr.responseText || "";
+      let data: Record<string, unknown> = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = {};
+        }
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data as T);
+      } else {
+        reject(
+          new CuraApiError(extractErrorMessage(data, xhr.status || 500), {
+            status: xhr.status,
+            errorCode:
+              typeof data.error_code === "string"
+                ? data.error_code
+                : `HTTP_${xhr.status || 500}`,
+          })
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new CuraApiError(`Upload failed to ${activeBaseUrl}`, {
+          errorCode: "UPLOAD_NETWORK_ERROR",
+        })
+      );
+    };
+
+    xhr.ontimeout = () => {
+      reject(
+        new CuraApiError("OCR timed out. Try a clearer or closer photo.", {
+          errorCode: "TIMEOUT",
+        })
+      );
+    };
+
+    xhr.send(formData);
+  });
 }
 
 export const curaApi = {
@@ -293,22 +361,15 @@ export const curaApi = {
     actorRole: "nurse" | "caregiver" = "nurse",
     saveToRegimen = true
   ) => {
-    const { name, type } = normalizeUploadImageMeta(asset);
+    const { uri, name, type } = normalizeUploadImageMeta(asset);
     const form = new FormData();
-    form.append("file", {
-      uri: asset.uri,
-      name,
-      type,
-    } as unknown as Blob);
+    form.append("file", { uri, name, type } as unknown as Blob);
     form.append("actor_role", actorRole);
     form.append("save_to_regimen", String(saveToRegimen));
-    return request<ExcipientAnalyzeResponse>(
+    return uploadMultipart<ExcipientAnalyzeResponse>(
       `/patients/${encodeURIComponent(patientId)}/excipients/analyze-image`,
-      {
-        method: "POST",
-        body: form,
-      },
-      60000
+      form,
+      90000
     );
   },
 
