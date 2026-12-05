@@ -23,7 +23,7 @@ const LOCALITIES = ["Indiranagar", "Koramangala", "Jayanagar", "HSR Layout", "Ma
 const STATUS_META = {
   pending: {
     label: "Pending Nurse Confirmation",
-    badge: "bg-[#FFF0E4] text-[#9A3F02] border-[#BE5103]/35",
+    badge: "bg-[#E4F3F8] text-[#074A63] border-[#BE5103]/40",
     icon: Clock,
   },
   confirmed: {
@@ -38,7 +38,7 @@ const STATUS_META = {
   },
   cancelled: {
     label: "Cancelled",
-    badge: "bg-stone-100 text-stone-700 border-stone-300",
+    badge: "bg-slate-100 text-slate-700 border-slate-300",
     icon: XCircle,
   },
 };
@@ -224,7 +224,7 @@ export default function NurseHiringPanel({
                   <button
                     type="button"
                     onClick={onOpenExcipientTab}
-                    className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white text-[#9A3F02] hover:bg-[#FFF0E4] text-sm font-bold transition-colors"
+                    className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white text-[#074A63] hover:bg-[#E4F3F8] text-sm font-bold transition-colors"
                   >
                     Open Excipient Engine →
                   </button>
@@ -270,12 +270,12 @@ export default function NurseHiringPanel({
       )}
 
       {/* Search & Filter Controls */}
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div>
             <label className="block text-xs font-bold text-muted mb-1.5">Search</label>
             <div className="relative">
-              <Search className="w-4 h-4 text-[#BE5103] absolute left-3.5 top-3.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#0B6E8F] absolute left-3.5 top-3.5 pointer-events-none" />
               <input
                 type="text"
                 value={searchText}
@@ -351,14 +351,14 @@ export default function NurseHiringPanel({
               className={`rounded-2xl border-2 bg-card p-5 shadow-sm flex flex-col justify-between gap-4 transition-all ${
                 isConfirmedProvider
                   ? "border-[#BE5103] ring-2 ring-[#BE5103]/20"
-                  : "border-[#BE5103]/20 hover:border-[#BE5103]"
+                  : "border-[#BE5103]/30 hover:border-[#BE5103]"
               }`}
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-lg font-bold text-ink leading-snug">{clinic.name}</h3>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFF0E4] border border-[#BE5103]/30 text-[#9A3F02] text-xs font-bold shrink-0">
-                    <Star className="w-3.5 h-3.5 fill-[#CC5500] text-[#CC5500]" />
+                  <span className="cura-chip-blue px-2.5 py-1 text-xs shrink-0">
+                    <Star className="w-3.5 h-3.5 fill-[#BE5103] text-[#BE5103]" />
                     {clinic.rating}
                   </span>
                 </div>
@@ -367,7 +367,7 @@ export default function NurseHiringPanel({
                   {clinic.specializations.map((spec) => (
                     <span
                       key={spec}
-                      className="text-xs px-2.5 py-1 rounded-lg bg-[#FFF0E4] text-[#9A3F02] font-semibold"
+                      className="text-xs px-2.5 py-1 rounded-lg bg-[#E4F3F8] text-[#074A63] font-semibold"
                     >
                       {spec}
                     </span>
@@ -413,10 +413,10 @@ export default function NurseHiringPanel({
       </section>
 
       {/* Sent Requests List */}
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Stethoscope className="w-5 h-5 text-[#BE5103]" />
+            <Stethoscope className="w-5 h-5 text-[#0B6E8F]" />
             <h3 className="font-bold text-lg text-ink">
               Sent Requests · {patient.full_name}
             </h3>
@@ -433,7 +433,7 @@ export default function NurseHiringPanel({
         </div>
 
         {requests.length === 0 ? (
-          <p className="text-sm text-muted py-6 text-center border-2 border-dashed border-[#BE5103]/25 rounded-xl">
+          <p className="text-sm text-muted py-6 text-center border-2 border-dashed border-[#BE5103]/30 rounded-xl">
             No requests sent yet.
           </p>
         ) : (
@@ -444,7 +444,7 @@ export default function NurseHiringPanel({
               return (
                 <div
                   key={req.id}
-                  className="rounded-xl border-2 border-[#BE5103]/20 bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="rounded-xl border-2 border-[#BE5103]/25 bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -460,11 +460,11 @@ export default function NurseHiringPanel({
 
                     <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-4 h-4 text-[#BE5103]" />
+                        <MapPin className="w-4 h-4 text-[#0B6E8F]" />
                         {req.locality}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-4 h-4 text-[#BE5103]" />
+                        <Calendar className="w-4 h-4 text-[#0B6E8F]" />
                         {req.start_date}
                       </span>
                       <span>
@@ -620,7 +620,7 @@ export default function NurseHiringPanel({
               <div className="rounded-xl border-2 border-[#BE5103]/20 bg-surface p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-ink">Linked Doctors</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-lg bg-[#FFF0E4] text-[#9A3F02] font-bold">
+                  <span className="cura-chip-blue text-xs px-2.5 py-0.5">
                     {doctors.length}
                   </span>
                 </div>

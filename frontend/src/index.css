@@ -38,36 +38,36 @@
   --cura-danger: #f87171;
 }
 
-/* Scoped Landing-Page Orange Theme for all 3 User Portals (Patient, Caregiver, Visiting Nurse) */
+/* Scoped Blue-Primary Theme with Landing-Page Orange Hero & Outlines for all 3 User Portals */
 .cura-portal {
-  --cura-surface: #fdf6f0;
+  --cura-surface: #eef6fa;
   --cura-card: #ffffff;
-  --cura-ink: #24130a;
-  --cura-muted: #6e4e3a;
-  --cura-border: rgba(190, 81, 3, 0.22);
-  --cura-primary: #be5103;
-  --cura-primary-soft: #fff0e4;
-  --cura-tiffany: #c86d4b;
-  --cura-tiffany-deep: #cc5500;
-  --cura-tiffany-soft: rgba(190, 81, 3, 0.11);
+  --cura-ink: #0b2538;
+  --cura-muted: #47667d;
+  --cura-border: rgba(190, 81, 3, 0.28);
+  --cura-primary: #0b6e8f;
+  --cura-primary-soft: #e4f3f8;
+  --cura-tiffany: #be5103;
+  --cura-tiffany-deep: #0b6e8f;
+  --cura-tiffany-soft: #e4f3f8;
   --cura-burnt: #be5103;
-  --cura-burnt-soft: rgba(190, 81, 3, 0.12);
+  --cura-burnt-soft: rgba(190, 81, 3, 0.1);
   --cura-safe: #15803d;
   --cura-warn: #cc5500;
   --cura-danger: #b91c1c;
 }
 
 :root[data-theme="dark"] .cura-portal {
-  --cura-surface: #17110d;
-  --cura-card: #221914;
-  --cura-ink: #fef4ec;
-  --cura-muted: #d6b298;
-  --cura-border: rgba(224, 107, 22, 0.28);
-  --cura-primary: #e06b16;
-  --cura-primary-soft: rgba(224, 107, 22, 0.18);
-  --cura-tiffany: #e07f52;
-  --cura-tiffany-deep: #e06b16;
-  --cura-tiffany-soft: rgba(224, 107, 22, 0.18);
+  --cura-surface: #0b1620;
+  --cura-card: #122230;
+  --cura-ink: #edf6fb;
+  --cura-muted: #97b8cc;
+  --cura-border: rgba(224, 107, 22, 0.36);
+  --cura-primary: #2196ba;
+  --cura-primary-soft: rgba(33, 150, 186, 0.18);
+  --cura-tiffany: #e06b16;
+  --cura-tiffany-deep: #2196ba;
+  --cura-tiffany-soft: rgba(33, 150, 186, 0.18);
   --cura-burnt: #e06b16;
   --cura-burnt-soft: rgba(224, 107, 22, 0.2);
   --cura-safe: #4ade80;
@@ -84,19 +84,19 @@
   }
 
   .cura-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl text-sm sm:text-[15px] font-semibold text-white bg-[#BE5103] hover:bg-[#9A3F02] active:scale-[0.98] border-2 border-[#BE5103] hover:border-[#9A3F02] shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CC5500] focus-visible:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl text-sm sm:text-[15px] font-semibold text-white bg-[#0B6E8F] hover:bg-[#085570] active:scale-[0.98] border-2 border-[#0B6E8F] hover:border-[#BE5103] shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BE5103] focus-visible:ring-offset-2;
   }
 
   :root[data-theme="dark"] .cura-btn-primary {
-    @apply bg-[#E06B16] hover:bg-[#CC5500] border-[#E06B16] hover:border-[#CC5500];
+    @apply bg-[#1B86A8] hover:bg-[#146D8A] border-[#1B86A8] hover:border-[#E06B16];
   }
 
   .cura-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold text-[#9A3F02] bg-card hover:bg-[#FFF0E4] active:scale-[0.98] border-2 border-[#BE5103]/40 hover:border-[#BE5103] shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CC5500] focus-visible:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold text-[#074A63] bg-card hover:bg-[#E4F3F8] active:scale-[0.98] border-2 border-[#BE5103]/40 hover:border-[#BE5103] shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BE5103] focus-visible:ring-offset-2;
   }
 
   :root[data-theme="dark"] .cura-btn-secondary {
-    @apply text-[#FFD2B3] bg-[#2B1F18] hover:bg-[#38271E] border-[#E06B16]/45 hover:border-[#E06B16];
+    @apply text-[#CBEAF5] bg-[#162939] hover:bg-[#1D3548] border-[#E06B16]/45 hover:border-[#E06B16];
   }
 
   .cura-btn-danger {
@@ -108,15 +108,21 @@
   }
 
   .cura-input {
-    @apply w-full min-h-[46px] rounded-xl border-2 border-[#BE5103]/25 bg-card px-3.5 py-2.5 text-sm sm:text-base text-ink placeholder:text-muted focus:outline-none focus:border-[#BE5103] focus:ring-2 focus:ring-[#BE5103]/15 transition-colors;
+    @apply w-full min-h-[46px] rounded-xl border-2 border-[#BE5103]/30 bg-card px-3.5 py-2.5 text-sm sm:text-base text-ink placeholder:text-muted focus:outline-none focus:border-[#BE5103] focus:ring-2 focus:ring-[#BE5103]/15 transition-colors;
   }
 
-  :root[data-theme="dark"] .cura-portal .bg-\[\#FFF0E4\] {
-    background-color: rgba(224, 107, 22, 0.2) !important;
+  .cura-chip-blue {
+    @apply inline-flex items-center gap-1.5 rounded-lg bg-[#E4F3F8] text-[#074A63] border border-[#BE5103]/25 font-semibold;
   }
 
-  :root[data-theme="dark"] .cura-portal .text-\[\#9A3F02\] {
-    color: #ffd2b3 !important;
+  :root[data-theme="dark"] .cura-portal .cura-chip-blue,
+  :root[data-theme="dark"] .cura-portal .bg-\[\#E4F3F8\] {
+    background-color: rgba(33, 150, 186, 0.2) !important;
+    color: #cbeaf5 !important;
+  }
+
+  :root[data-theme="dark"] .cura-portal .text-\[\#074A63\] {
+    color: #cbeaf5 !important;
   }
 }
 

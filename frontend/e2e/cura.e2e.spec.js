@@ -571,7 +571,7 @@ test.describe.serial("CURA Web Application — Live Clean-Slate E2E Suite", () =
   // MODULE 3: CARE MODE TOGGLE & BENGALURU NURSE HIRING ROUTING
   // =========================================================================
 
-  test("E2E-NURSE-01: Toggle Visiting Nurse Service ON/OFF and verify live DB persistence across reload", async ({
+  test("E2E-NURSE-01: Manual Nurse-Assisted toggle is removed from Caregiver portal header while backend care-mode API remains reachable", async ({
     request,
   }) => {
     await loginViaUi(page, {
@@ -580,35 +580,10 @@ test.describe.serial("CURA Web Application — Live Clean-Slate E2E Suite", () =
       password: TEST_ACCOUNTS.caregiverStandard.password,
     });
 
-    // Toggle ON (Caregiver-Led -> Nurse-Assisted: ON)
-    let patchPromise = page.waitForResponse(
-      (res) => res.url().includes("/care-mode") && res.request().method() === "PATCH",
-    );
-    await page.locator("header").getByRole("button", { name: "Caregiver-Led" }).click();
-    expect((await patchPromise).status()).toBe(200);
+    await expect(page.locator("header").getByRole("button", { name: /Nurse-Assisted|Caregiver-Led/i })).toHaveCount(0);
 
-    await verifyPersistedAfterReload(page, request, {
-      apiPath: `/patients/${liveState.kamalaPatientId}`,
-      assertApi: (p) => expect(p.nurse_assisted_mode).toBe(true),
-      assertUi: async () => {
-        await expect(page.locator("header").getByRole("button", { name: "Nurse-Assisted: ON" })).toBeVisible();
-      },
-    });
-
-    // Toggle OFF (Nurse-Assisted: ON -> Caregiver-Led)
-    patchPromise = page.waitForResponse(
-      (res) => res.url().includes("/care-mode") && res.request().method() === "PATCH",
-    );
-    await page.locator("header").getByRole("button", { name: "Nurse-Assisted: ON" }).click();
-    expect((await patchPromise).status()).toBe(200);
-
-    await verifyPersistedAfterReload(page, request, {
-      apiPath: `/patients/${liveState.kamalaPatientId}`,
-      assertApi: (p) => expect(p.nurse_assisted_mode).toBe(false),
-      assertUi: async () => {
-        await expect(page.locator("header").getByRole("button", { name: "Caregiver-Led" })).toBeVisible();
-      },
-    });
+    const livePatient = await fetchLiveJson(request, `/patients/${liveState.kamalaPatientId}`);
+    expect(livePatient.nurse_assisted_mode).toBe(false);
   });
 
   test("E2E-NURSE-02: Caregiver submits Bengaluru nurse requests -> Visiting Nurse accepts one & declines one -> live state synced across both portals after reload", async ({
@@ -723,7 +698,7 @@ test.describe.serial("CURA Web Application — Live Clean-Slate E2E Suite", () =
       assertUi: async () => {
         await expect(page.getByText("Confirmed by Nurse").first()).toBeVisible();
         await expect(page.getByText("Declined by Nurse").first()).toBeVisible();
-        await expect(page.locator("header").getByRole("button", { name: "Nurse-Assisted: ON" })).toBeVisible();
+        await expect(page.locator("header").getByRole("button", { name: /Nurse-Assisted|Caregiver-Led/i })).toHaveCount(0);
       },
     });
   });

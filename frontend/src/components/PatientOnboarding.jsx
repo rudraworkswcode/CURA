@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowRight, HeartHandshake, Loader2, LogOut, Stethoscope, UserPlus } from "lucide-react";
+import { ArrowRight, Loader2, LogOut, UserPlus } from "lucide-react";
 import { curaApi } from "../api/client";
 import { CuraWordmark } from "./CuraLogoMark";
 
@@ -32,7 +32,6 @@ export default function PatientOnboarding({
     isPatientRole ? "" : authUser.name || ""
   );
   const [sodiumLimit, setSodiumLimit] = useState("");
-  const [careModeChoice, setCareModeChoice] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -83,10 +82,6 @@ export default function PatientOnboarding({
       setError("Enter daily sodium limit (mg).");
       return;
     }
-    if (!careModeChoice) {
-      setError("Select a care plan mode.");
-      return;
-    }
 
     setBusy(true);
     try {
@@ -102,7 +97,7 @@ export default function PatientOnboarding({
         pincode: cleanPincode,
         chronic_conditions: conditions,
         allergies: parsedAllergies,
-        nurse_assisted_mode: careModeChoice === "nurse",
+        nurse_assisted_mode: false,
         doctor_name: cleanDoctor,
         caregiver_name: cleanCaregiver,
         daily_sodium_limit_mg: numericSodium,
@@ -117,11 +112,11 @@ export default function PatientOnboarding({
 
   return (
     <div className="cura-portal min-h-screen bg-surface text-ink flex flex-col">
-      <header className="bg-card/95 backdrop-blur-md border-b-2 border-[#BE5103]/20 shadow-sm">
+      <header className="bg-card/95 backdrop-blur-md border-b-2 border-[#BE5103]/35 shadow-sm">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <CuraWordmark className="h-[22px] w-auto text-ink" />
-            <span className="rounded-xl border border-[#BE5103]/35 bg-[#FFF0E4] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#9A3F02]">
+            <span className="cura-chip-blue px-3 py-1.5 text-xs sm:text-sm">
               {isPatientRole ? "Patient" : "Caregiver"} · {authUser.name}
             </span>
           </div>
@@ -141,17 +136,18 @@ export default function PatientOnboarding({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-5 py-8">
-        <div className="w-full max-w-2xl rounded-3xl border-2 border-[#BE5103]/25 bg-card p-6 sm:p-8 shadow-md space-y-6 animate-cura-in">
-          <div className="flex items-center gap-2.5 border-b border-border pb-4">
-            <div className="w-10 h-10 rounded-xl bg-[#FFF0E4] text-[#BE5103] flex items-center justify-center shrink-0">
+        <div className="w-full max-w-2xl rounded-3xl border-2 border-[#BE5103]/35 bg-card overflow-hidden shadow-md animate-cura-in">
+          {/* Orange Hero Header */}
+          <div className="bg-gradient-to-r from-[#9A3F02] via-[#BE5103] to-[#CC5500] text-white px-6 sm:px-8 py-5 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <UserPlus className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
+            <h1 className="text-2xl font-bold tracking-tight">
               {isPatientRole ? "Care Details" : "Add Patient"}
             </h1>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
             {!isPatientRole && (
               <>
                 <div className="grid sm:grid-cols-3 gap-4">
@@ -204,7 +200,7 @@ export default function PatientOnboarding({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border-2 border-[#BE5103]/20 bg-surface p-4 space-y-4">
+                <div className="rounded-2xl border-2 border-[#BE5103]/25 bg-surface p-4 space-y-4">
                   <div>
                     <span className="block text-sm font-semibold text-ink mb-2">
                       Chronic conditions
@@ -219,8 +215,8 @@ export default function PatientOnboarding({
                             onClick={() => toggleCondition(opt.value)}
                             className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold border-2 transition-all active:scale-[0.98] ${
                               active
-                                ? "border-[#BE5103] bg-[#BE5103] text-white shadow-sm"
-                                : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
+                                ? "border-[#0B6E8F] bg-[#0B6E8F] text-white shadow-sm"
+                                : "border-[#BE5103]/35 bg-card text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8]"
                             }`}
                           >
                             {opt.label}
@@ -282,37 +278,6 @@ export default function PatientOnboarding({
                   placeholder="e.g. 50"
                   className="cura-input"
                 />
-              </div>
-            </div>
-
-            <div>
-              <span className="block text-sm font-semibold text-ink mb-2">Care mode *</span>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setCareModeChoice("caregiver")}
-                  className={`min-h-[56px] text-left rounded-2xl border-2 px-4 py-3.5 transition-all flex items-center gap-3 active:scale-[0.98] ${
-                    careModeChoice === "caregiver"
-                      ? "border-[#BE5103] bg-[#BE5103] text-white shadow-md"
-                      : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
-                  }`}
-                >
-                  <HeartHandshake className="w-5 h-5 shrink-0" />
-                  <span className="text-sm font-bold">Caregiver-Led Mode</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCareModeChoice("nurse")}
-                  className={`min-h-[56px] text-left rounded-2xl border-2 px-4 py-3.5 transition-all flex items-center gap-3 active:scale-[0.98] ${
-                    careModeChoice === "nurse"
-                      ? "border-[#BE5103] bg-[#BE5103] text-white shadow-md"
-                      : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
-                  }`}
-                >
-                  <Stethoscope className="w-5 h-5 shrink-0" />
-                  <span className="text-sm font-bold">Nurse-Assisted Mode</span>
-                </button>
               </div>
             </div>
 

@@ -4,7 +4,7 @@ import { curaApi } from "../api/client";
 
 const ROLE_STYLES = {
   doctor: "bg-red-100 text-red-900",
-  caregiver: "bg-[#FFF0E4] text-[#9A3F02]",
+  caregiver: "bg-[#E4F3F8] text-[#074A63]",
 };
 
 export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) {
@@ -77,10 +77,10 @@ export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) 
   return (
     <div className="space-y-5">
       {/* Live @cura1bot Ping Card */}
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-[#FFF0E4] text-[#BE5103] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-[#E4F3F8] border border-[#BE5103]/30 text-[#0B6E8F] flex items-center justify-center shrink-0">
               <Radio className="w-5 h-5" />
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -89,11 +89,11 @@ export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) 
                 className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg ${
                   isLive
                     ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                    : "bg-[#FFF0E4] text-[#9A3F02] border border-[#BE5103]/30"
+                    : "bg-[#E4F3F8] text-[#074A63] border border-[#BE5103]/30"
                 }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-[#CC5500]"}`}
+                  className={`w-2 h-2 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-[#0B6E8F]"}`}
                 />
                 {isLive ? "LIVE" : "PREVIEW"}
               </span>
@@ -112,9 +112,9 @@ export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) 
         </div>
 
         {connectedCount === 0 && (
-          <div className="rounded-xl border border-[#BE5103]/30 bg-[#FFF0E4] px-4 py-2.5 text-xs font-medium text-ink">
+          <div className="rounded-xl border-2 border-[#BE5103]/30 bg-[#E4F3F8] px-4 py-2.5 text-xs font-medium text-ink">
             Send <code>/start</code> to{" "}
-            <a href={botLink} target="_blank" rel="noreferrer" className="underline font-bold text-[#BE5103]">
+            <a href={botLink} target="_blank" rel="noreferrer" className="underline font-bold text-[#0B6E8F]">
               @{botUsername}
             </a>{" "}
             on Telegram to receive live pushes.
@@ -144,7 +144,7 @@ export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) 
             className={`rounded-xl px-4 py-3 text-sm font-semibold border-2 flex items-center gap-2 ${
               pingFeedback.ok
                 ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                : "bg-[#FFF0E4] border-[#BE5103]/35 text-ink"
+                : "bg-[#E4F3F8] border-[#BE5103]/35 text-ink"
             }`}
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -154,10 +154,10 @@ export default function TelegramPreviewPanel({ patient, authUser, refreshKey }) 
       </section>
 
       {/* Outbound Alert Log */}
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Send className="w-5 h-5 text-[#BE5103]" />
+            <Send className="w-5 h-5 text-[#0B6E8F]" />
             <h3 className="text-lg font-bold text-ink">Alert Log</h3>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">

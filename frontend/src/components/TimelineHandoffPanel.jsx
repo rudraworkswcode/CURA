@@ -59,22 +59,22 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
 
   if (view === "timeline") {
     return (
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2.5">
-          <Clock className="w-5 h-5 text-[#BE5103]" />
+          <Clock className="w-5 h-5 text-[#0B6E8F]" />
           <h2 className="text-xl font-bold">Multi-Day Care Timeline</h2>
         </div>
         {error && <div className="text-sm font-semibold text-danger">{error}</div>}
         <div className="space-y-3">
           {events.length === 0 ? (
-            <p className="text-sm text-muted py-5 text-center border-2 border-dashed border-[#BE5103]/25 rounded-xl">
+            <p className="text-sm text-muted py-5 text-center border-2 border-dashed border-[#BE5103]/30 rounded-xl">
               No events yet.
             </p>
           ) : (
             events.map((ev) => (
               <div
                 key={ev.id}
-                className="rounded-xl border-2 border-[#BE5103]/15 p-4 bg-surface flex flex-col sm:flex-row sm:justify-between gap-3"
+                className="rounded-xl border-2 border-[#BE5103]/25 p-4 bg-surface flex flex-col sm:flex-row sm:justify-between gap-3"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -83,8 +83,8 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
                         ev.severity === "critical"
                           ? "bg-red-100 text-red-900"
                           : ev.severity === "warning"
-                          ? "bg-[#FFF0E4] text-[#9A3F02]"
-                          : "bg-orange-50 text-[#6E4E3A] border border-[#BE5103]/20"
+                          ? "bg-amber-100 text-amber-900"
+                          : "bg-[#E4F3F8] text-[#074A63] border border-[#BE5103]/25"
                       }`}
                     >
                       {ev.event_type.replaceAll("_", " ")}
@@ -107,9 +107,9 @@ export default function TimelineHandoffPanel({ patient, view = "timeline", refre
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2.5">
-          <ClipboardList className="w-5 h-5 text-[#BE5103]" />
+          <ClipboardList className="w-5 h-5 text-[#0B6E8F]" />
           <h2 className="text-xl font-bold">Incoming Nurse Shift Handoff Summary</h2>
         </div>
         {error && (

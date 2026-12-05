@@ -130,9 +130,9 @@ export default function VitalsDriftPanel({
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Vitals Logger */}
-        <section className="lg:col-span-2 bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <section className="lg:col-span-2 bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
           <div className="flex items-center gap-2.5">
-            <Activity className="w-5 h-5 text-[#BE5103]" />
+            <Activity className="w-5 h-5 text-[#0B6E8F]" />
             <h2 className="text-xl font-bold">
               {isNurseView ? "Clinical Vitals" : "Home Vitals"}
             </h2>
@@ -269,10 +269,10 @@ export default function VitalsDriftPanel({
 
         {/* Guardrails & Drift */}
         <aside className="space-y-4">
-          <div className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 shadow-sm space-y-3.5">
+          <div className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 shadow-sm space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-bold text-base">Danger Limits</h3>
-              <span className="text-xs font-semibold text-[#9A3F02] bg-[#FFF0E4] px-2.5 py-1 rounded-lg">
+              <span className="cura-chip-blue text-xs px-2.5 py-1">
                 {data?.sliding_scale_rules?.approved_by_doctor}
               </span>
             </div>
@@ -301,9 +301,9 @@ export default function VitalsDriftPanel({
           </div>
 
           {isNurseView && (
-            <div className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 shadow-sm space-y-3.5">
+            <div className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 shadow-sm space-y-3.5">
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-[#BE5103]" />
+                <TrendingUp className="w-5 h-5 text-[#0B6E8F]" />
                 <h3 className="font-bold text-base">10-Day Upward Drift</h3>
               </div>
               <button
@@ -318,7 +318,7 @@ export default function VitalsDriftPanel({
                 <div
                   className={`rounded-xl p-3.5 text-xs border-2 space-y-1 ${
                     driftResult.upward_drift_detected
-                      ? "bg-[#FFF0E4] border-[#BE5103]/45 text-ink"
+                      ? "bg-[#E4F3F8] border-[#BE5103]/50 text-ink"
                       : "bg-emerald-50 border-emerald-300 text-emerald-900"
                   }`}
                 >
@@ -339,11 +339,11 @@ export default function VitalsDriftPanel({
       </div>
 
       {/* Vitals History Table */}
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm overflow-x-auto">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm overflow-x-auto">
         <h3 className="font-bold text-lg mb-4">Recent Vitals Log</h3>
         <table className="w-full text-sm text-left border-collapse">
           <thead>
-            <tr className="border-b-2 border-[#BE5103]/20 text-xs text-muted uppercase">
+            <tr className="border-b-2 border-[#BE5103]/25 text-xs text-muted uppercase">
               <th className="py-2.5 pr-3">Date</th>
               <th className="py-2.5 pr-3">Logged By</th>
               <th className="py-2.5 pr-3">BP</th>
@@ -381,7 +381,7 @@ export default function VitalsDriftPanel({
                         log.evaluation_status === "danger_locked"
                           ? "bg-red-100 text-red-900"
                           : log.evaluation_status === "adjust_per_scale"
-                          ? "bg-[#FFF0E4] text-[#9A3F02]"
+                          ? "bg-[#E4F3F8] text-[#074A63]"
                           : "bg-emerald-100 text-emerald-900"
                       }`}
                     >

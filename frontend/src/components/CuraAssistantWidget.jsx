@@ -111,7 +111,7 @@ export default function CuraAssistantWidget({
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className={`w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 ${
-                  inPortal ? "bg-[#BE5103]" : "bg-tiffany-deep"
+                  inPortal ? "bg-[#0B6E8F]" : "bg-tiffany-deep"
                 }`}
               >
                 <CuraLeafMark className="w-4 h-4" stroke="currentColor" />
@@ -132,7 +132,7 @@ export default function CuraAssistantWidget({
                   }}
                   title="Clear"
                   aria-label="Clear conversation"
-                  className="w-10 h-10 rounded-xl border-2 border-border bg-card flex items-center justify-center text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4] transition-colors"
+                  className="w-10 h-10 rounded-xl border-2 border-[#BE5103]/35 bg-card flex items-center justify-center text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8] transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -141,7 +141,7 @@ export default function CuraAssistantWidget({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close CURA Assistant"
-                className="w-10 h-10 rounded-xl border-2 border-border bg-card flex items-center justify-center text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4] transition-colors"
+                className="w-10 h-10 rounded-xl border-2 border-[#BE5103]/35 bg-card flex items-center justify-center text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -157,7 +157,7 @@ export default function CuraAssistantWidget({
                     key={q}
                     type="button"
                     onClick={() => sendMessage(q)}
-                    className="w-full min-h-[44px] text-left rounded-xl border-2 border-[#BE5103]/25 bg-surface hover:border-[#BE5103] hover:bg-[#FFF0E4] px-4 py-2.5 text-sm font-semibold text-ink transition-colors"
+                    className="w-full min-h-[44px] text-left rounded-xl border-2 border-[#BE5103]/30 bg-surface hover:border-[#BE5103] hover:bg-[#E4F3F8] px-4 py-2.5 text-sm font-semibold text-ink transition-colors"
                   >
                     {q}
                   </button>
@@ -173,7 +173,7 @@ export default function CuraAssistantWidget({
                     className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                       m.role === "user"
                         ? inPortal
-                          ? "bg-[#BE5103] text-white rounded-br-sm"
+                          ? "bg-[#0B6E8F] text-white rounded-br-sm"
                           : "bg-primary text-white rounded-br-sm"
                         : "bg-surface border border-border text-ink rounded-bl-sm"
                     }`}
@@ -187,7 +187,7 @@ export default function CuraAssistantWidget({
             {busy && (
               <div className="flex justify-start">
                 <div className="inline-flex items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 py-2.5 text-xs font-medium text-muted">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#BE5103]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#0B6E8F]" />
                   Thinking...
                 </div>
               </div>
@@ -212,13 +212,13 @@ export default function CuraAssistantWidget({
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask CURA AI..."
                 disabled={busy}
-                className="flex-1 min-h-[44px] rounded-xl border-2 border-[#BE5103]/25 bg-card px-3.5 py-2 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:border-[#BE5103] disabled:opacity-60"
+                className="flex-1 min-h-[44px] rounded-xl border-2 border-[#BE5103]/30 bg-card px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-[#BE5103] disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
                 aria-label="Send message"
-                className="w-11 h-11 rounded-xl bg-[#BE5103] hover:bg-[#9A3F02] text-white flex items-center justify-center shrink-0 disabled:opacity-45 transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-xl bg-[#0B6E8F] hover:bg-[#085570] text-white flex items-center justify-center shrink-0 disabled:opacity-45 transition-colors cursor-pointer border-2 border-[#BE5103]/45"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -227,7 +227,7 @@ export default function CuraAssistantWidget({
         </div>
       )}
 
-      {/* Large Floating Toggle Button */}
+      {/* Large Blue Floating Toggle Button with Orange Outline */}
       <div className="flex justify-end">
         <button
           type="button"
@@ -235,12 +235,14 @@ export default function CuraAssistantWidget({
           aria-expanded={open}
           aria-label={open ? "Close CURA AI Assistant" : "Open CURA AI Assistant"}
           className={`inline-flex items-center gap-2.5 min-h-[48px] rounded-full text-white px-5 py-3 text-sm font-bold shadow-lg hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer ${
-            inPortal ? "bg-[#BE5103] hover:bg-[#9A3F02] shadow-[#BE5103]/35" : "bg-tiffany-deep shadow-tiffany"
+            inPortal
+              ? "bg-[#0B6E8F] hover:bg-[#085570] border-2 border-[#BE5103] shadow-[#0B6E8F]/30"
+              : "bg-tiffany-deep shadow-tiffany"
           }`}
         >
           <MessageSquare className="w-4 h-4" />
           <span>{open ? "Close AI" : "Ask CURA AI"}</span>
-          {!inPortal && <span className="w-2 h-2 rounded-full bg-[#CC5500]" />}
+          <span className="w-2 h-2 rounded-full bg-[#FFD2B3]" />
         </button>
       </div>
     </div>

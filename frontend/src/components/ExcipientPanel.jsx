@@ -16,10 +16,10 @@ import { curaApi } from "../api/client";
 
 const CATEGORY_BADGE = {
   allergen: "bg-red-100 text-red-900 border-red-300",
-  sodium: "bg-[#FFF0E4] text-[#9A3F02] border-[#BE5103]/35",
-  sugar: "bg-orange-100 text-orange-900 border-orange-300",
+  sodium: "bg-[#E4F3F8] text-[#074A63] border-[#BE5103]/35",
+  sugar: "bg-amber-100 text-amber-900 border-amber-300",
   dye: "bg-purple-100 text-purple-900 border-purple-300",
-  binder: "bg-stone-100 text-stone-800 border-stone-300",
+  binder: "bg-slate-100 text-slate-800 border-slate-300",
 };
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
@@ -266,10 +266,10 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Analyzer Input Card */}
-        <section className="lg:col-span-2 bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <section className="lg:col-span-2 bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <FlaskConical className="w-5 h-5 text-[#BE5103]" />
+              <FlaskConical className="w-5 h-5 text-[#0B6E8F]" />
               <h2 className="text-xl font-bold">Universal Excipient Tracking Engine</h2>
             </div>
 
@@ -308,7 +308,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                     <span className="text-xs font-medium text-muted">{catalog.length} listed</span>
                   </div>
                   <div className="relative flex items-center">
-                    <Search className="w-4 h-4 text-[#BE5103] absolute left-3.5 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#0B6E8F] absolute left-3.5 pointer-events-none" />
                     <input
                       id="excipient-brand-search"
                       type="text"
@@ -346,7 +346,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                             setDropdownOpen(true);
                           }}
                           aria-label="Clear selected medicine"
-                          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-[#FFF0E4]"
+                          className="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-[#E4F3F8]"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -359,7 +359,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                           setShowAllOptions(nextOpen);
                         }}
                         aria-label="Browse all seeded Indian medicines"
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-[#9A3F02] hover:bg-[#FFF0E4]"
+                        className="w-9 h-9 rounded-lg flex items-center justify-center text-[#074A63] hover:bg-[#E4F3F8]"
                       >
                         <ChevronDown
                           className={`w-5 h-5 transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
@@ -372,7 +372,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                     <ul
                       id="indian-brand-listbox"
                       role="listbox"
-                      className="absolute z-20 mt-1.5 max-h-72 w-full overflow-y-auto rounded-xl border-2 border-[#BE5103]/35 bg-card shadow-lg divide-y divide-border"
+                      className="absolute z-20 mt-1.5 max-h-72 w-full overflow-y-auto rounded-xl border-2 border-[#BE5103]/40 bg-card shadow-lg divide-y divide-border"
                     >
                       {filteredCatalog.length > 0 ? (
                         filteredCatalog.map((item) => (
@@ -384,8 +384,8 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                                 setDropdownOpen(false);
                                 setShowAllOptions(false);
                               }}
-                              className={`w-full text-left px-4 py-3 text-sm hover:bg-[#FFF0E4] transition-colors ${
-                                brandName === item.brand_name ? "bg-[#FFF0E4]" : ""
+                              className={`w-full text-left px-4 py-3 text-sm hover:bg-[#E4F3F8] transition-colors ${
+                                brandName === item.brand_name ? "bg-[#E4F3F8]" : ""
                               }`}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-1">
@@ -399,7 +399,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                                   {item.active_salt} ({item.strength})
                                 </span>
                                 {item.is_jan_aushadhi && (
-                                  <span className="px-1.5 py-0.5 rounded bg-[#FFF0E4] text-[#9A3F02] font-semibold">
+                                  <span className="px-1.5 py-0.5 rounded bg-[#E4F3F8] text-[#074A63] font-semibold">
                                     Jan Aushadhi
                                   </span>
                                 )}
@@ -454,9 +454,9 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
             </form>
           ) : (
             <form onSubmit={handleImageSubmit} className="space-y-4">
-              <div className="border-2 border-dashed border-[#BE5103]/35 rounded-2xl p-5 bg-surface space-y-4">
+              <div className="border-2 border-dashed border-[#BE5103]/40 rounded-2xl p-5 bg-surface space-y-4">
                 <div className="flex flex-col items-center text-center">
-                  <Upload className="w-7 h-7 text-[#BE5103] mb-1.5" />
+                  <Upload className="w-7 h-7 text-[#0B6E8F] mb-1.5" />
                   <p className="text-base font-bold text-ink">
                     {selectedFile ? selectedFile.name : "Upload Prescription Photo"}
                   </p>
@@ -465,7 +465,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
 
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <label className="cura-btn-secondary min-h-[48px] px-5">
-                    <Upload className="w-4 h-4 text-[#BE5103]" />
+                    <Upload className="w-4 h-4 text-[#0B6E8F]" />
                     Choose Image
                     <input
                       ref={fileInputRef}
@@ -477,7 +477,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                   </label>
 
                   <label className="cura-btn-secondary min-h-[48px] px-5">
-                    <Camera className="w-4 h-4 text-[#BE5103]" />
+                    <Camera className="w-4 h-4 text-[#0B6E8F]" />
                     Capture with Camera
                     <input
                       ref={cameraInputRef}
@@ -654,9 +654,9 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
         </section>
 
         {/* Cumulative Polypharmacy Load Card */}
-        <aside className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 shadow-sm space-y-4">
+        <aside className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-[#CC5500]" />
+            <AlertTriangle className="w-5 h-5 text-[#0B6E8F]" />
             <h3 className="font-bold text-base">Cumulative Load</h3>
           </div>
 
@@ -682,10 +682,10 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                     {poly.daily_excipient_sodium_mg} / {poly.daily_sodium_limit_mg} mg
                   </span>
                 </div>
-                <div className="h-3 w-full rounded-full bg-orange-100 overflow-hidden">
+                <div className="h-3 w-full rounded-full bg-[#E4F3F8] overflow-hidden border border-[#BE5103]/20">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      poly.sodium_limit_exceeded ? "bg-danger" : "bg-[#BE5103]"
+                      poly.sodium_limit_exceeded ? "bg-danger" : "bg-[#0B6E8F]"
                     }`}
                     style={{ width: `${sodiumPct}%` }}
                   />
@@ -775,10 +775,10 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
       </div>
 
       {/* Active Prescriptions */}
-      <section className="bg-card border-2 border-[#BE5103]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="bg-card border-2 border-[#BE5103]/30 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-lg">Active Regimen</h3>
-          <span className="text-sm font-semibold text-[#9A3F02] bg-[#FFF0E4] px-3 py-1 rounded-xl border border-[#BE5103]/25">
+          <span className="cura-chip-blue px-3 py-1 text-sm">
             {(profile?.active_prescriptions || []).length} active medication(s)
           </span>
         </div>

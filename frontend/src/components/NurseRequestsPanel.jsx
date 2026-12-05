@@ -94,27 +94,32 @@ export default function NurseRequestsPanel({
 
   return (
     <div className="space-y-5">
-      {/* Compact Header */}
-      <section className="rounded-2xl bg-card border-2 border-[#BE5103]/20 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      {/* Orange Hero Header */}
+      <section className="rounded-2xl bg-gradient-to-r from-[#9A3F02] via-[#BE5103] to-[#CC5500] text-white p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#FFF0E4] text-[#BE5103] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
             <Inbox className="w-5 h-5" />
           </div>
-          <h2 className="text-xl font-bold text-ink">Care Requests</h2>
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#FFD2B3]">
+              Visiting Nurse Portal
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight">Care Requests</h2>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <span className="px-3.5 py-2 rounded-xl bg-[#FFF0E4] border border-[#BE5103]/30 text-[#9A3F02] font-bold">
+          <span className="px-3.5 py-2 rounded-xl bg-white/15 border border-white/25 text-white font-bold">
             {pendingCount} Pending
           </span>
-          <span className="px-3.5 py-2 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold">
+          <span className="px-3.5 py-2 rounded-xl bg-emerald-500/30 border border-emerald-200/40 text-white font-bold">
             {confirmedCount} Confirmed
           </span>
           <button
             type="button"
             onClick={loadRequests}
             disabled={loading}
-            className="cura-btn-secondary"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-white text-[#074A63] hover:bg-[#E4F3F8] font-bold shadow-sm transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -161,8 +166,8 @@ export default function NurseRequestsPanel({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all active:scale-[0.98] ${
                   active
-                    ? "bg-[#BE5103] border-[#BE5103] text-white shadow-sm"
-                    : "bg-card border-[#BE5103]/30 text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
+                    ? "bg-[#0B6E8F] border-[#0B6E8F] text-white shadow-sm"
+                    : "bg-card border-[#BE5103]/35 text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8]"
                 }`}
               >
                 {tab.label}
@@ -187,8 +192,8 @@ export default function NurseRequestsPanel({
 
       {/* Request Cards */}
       {requests.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-[#BE5103]/25 bg-card p-10 text-center space-y-2">
-          <Stethoscope className="w-7 h-7 text-[#BE5103] mx-auto" />
+        <div className="rounded-2xl border-2 border-dashed border-[#BE5103]/35 bg-card p-10 text-center space-y-2">
+          <Stethoscope className="w-7 h-7 text-[#0B6E8F] mx-auto" />
           <p className="text-base font-semibold text-ink">No matching requests.</p>
         </div>
       ) : (
@@ -205,7 +210,7 @@ export default function NurseRequestsPanel({
                     ? "border-[#BE5103]/55"
                     : isConfirmed
                     ? "border-emerald-400"
-                    : "border-[#BE5103]/20"
+                    : "border-[#BE5103]/30"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -214,10 +219,10 @@ export default function NurseRequestsPanel({
                       <span
                         className={`inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-lg font-bold ${
                           isPending
-                            ? "bg-[#FFF0E4] text-[#9A3F02] border border-[#BE5103]/30"
+                            ? "bg-[#E4F3F8] text-[#074A63] border border-[#BE5103]/35"
                             : isConfirmed
                             ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                            : "bg-stone-100 text-stone-700 border border-stone-300"
+                            : "bg-slate-100 text-slate-700 border border-slate-300"
                         }`}
                       >
                         {isPending ? (
@@ -237,19 +242,19 @@ export default function NurseRequestsPanel({
 
                     <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
                       <span className="inline-flex items-center gap-1.5">
-                        <Building2 className="w-4 h-4 text-[#BE5103]" />
+                        <Building2 className="w-4 h-4 text-[#0B6E8F]" />
                         {req.clinic_name}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <User className="w-4 h-4 text-[#BE5103]" />
+                        <User className="w-4 h-4 text-[#0B6E8F]" />
                         {req.nurse_name}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-[#BE5103]" />
+                        <MapPin className="w-4 h-4 text-[#0B6E8F]" />
                         {req.locality}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="w-4 h-4 text-[#BE5103]" />
+                        <Calendar className="w-4 h-4 text-[#0B6E8F]" />
                         {req.start_date}
                       </span>
                     </div>
@@ -289,7 +294,7 @@ export default function NurseRequestsPanel({
                           <span>
                             <strong className="text-ink">{doc.name}</strong> · {doc.specialty}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[#9A3F02] font-semibold whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 text-[#074A63] font-semibold whitespace-nowrap">
                             <Phone className="w-3.5 h-3.5" />
                             {doc.phone}
                           </span>

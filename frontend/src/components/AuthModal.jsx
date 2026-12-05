@@ -249,7 +249,7 @@ export default function AuthModal({
           type="button"
           onClick={onClose}
           aria-label="Close authentication modal"
-          className="absolute top-5 right-5 w-10 h-10 rounded-xl border-2 border-[#BE5103]/30 flex items-center justify-center text-ink hover:bg-[#FFF0E4] hover:border-[#BE5103] transition-colors"
+          className="absolute top-5 right-5 w-10 h-10 rounded-xl border-2 border-[#BE5103]/35 flex items-center justify-center text-ink hover:bg-[#E4F3F8] hover:border-[#BE5103] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -257,7 +257,7 @@ export default function AuthModal({
         {/* Brand Header + Mode Switch */}
         <div className="space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#BE5103] text-white flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#0B6E8F] text-white flex items-center justify-center">
               <CuraLeafMark className="w-4 h-4" stroke="currentColor" />
             </div>
             <CuraWordmark className="h-[18px] w-auto text-ink" />
@@ -309,8 +309,8 @@ export default function AuthModal({
                 }}
                 className={`min-h-[64px] rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${
                   selected
-                    ? "border-[#BE5103] bg-[#BE5103] text-white shadow-md"
-                    : "border-[#BE5103]/30 bg-surface text-ink hover:border-[#BE5103] hover:bg-[#FFF0E4]"
+                    ? "border-[#0B6E8F] bg-[#0B6E8F] text-white shadow-md"
+                    : "border-[#BE5103]/35 bg-surface text-ink hover:border-[#BE5103] hover:bg-[#E4F3F8]"
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -422,8 +422,8 @@ export default function AuthModal({
                           onClick={() => toggleCondition(cond.value)}
                           className={`min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-bold border-2 transition-colors ${
                             active
-                              ? "border-[#BE5103] bg-[#BE5103] text-white"
-                              : "border-[#BE5103]/30 bg-card text-ink hover:border-[#BE5103]"
+                              ? "border-[#0B6E8F] bg-[#0B6E8F] text-white"
+                              : "border-[#BE5103]/35 bg-card text-ink hover:border-[#BE5103]"
                           }`}
                         >
                           {cond.label}

@@ -186,7 +186,6 @@ export async function onboardPatientViaUi(page, request, patientInput, { isPatie
   await page.getByPlaceholder("Enter doctor name").fill(patientInput.doctorName);
   await page.getByPlaceholder("Enter caregiver name").fill(patientInput.caregiverName);
   await page.getByPlaceholder("e.g. 50").fill(patientInput.sodiumLimit);
-  await page.getByRole("button", { name: new RegExp(patientInput.careMode, "i") }).click();
 
   const createResponsePromise = page.waitForResponse(
     (res) => res.url().endsWith("/api/v1/patients") && res.request().method() === "POST",
