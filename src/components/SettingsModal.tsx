@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,6 +15,7 @@ import {
 import {
   CheckCircle2,
   ExternalLink,
+  PhoneCall,
   RotateCcw,
   Server,
   Wifi,
@@ -28,12 +30,15 @@ export function SettingsModal() {
   const { colors } = useTheme();
   const {
     apiBaseUrl,
+    doctorTelegramUsername,
+    doctorPhone,
     health,
     settingsOpen,
     setSettingsOpen,
     testAndSaveApiUrl,
     saveApiUrlWithoutTest,
     resetApiUrl,
+    updateDoctorContact,
     refreshPatients,
   } = useNurse();
 
@@ -42,12 +47,19 @@ export function SettingsModal() {
   const [urlNotice, setUrlNotice] = useState("");
   const [urlError, setUrlError] = useState("");
 
+  const [tgInput, setTgInput] = useState(doctorTelegramUsername);
+  const [phoneInput, setPhoneInput] = useState(doctorPhone);
+  const [contactNotice, setContactNotice] = useState("");
+
   useEffect(() => {
     if (!settingsOpen) return;
     setUrlInput(apiBaseUrl);
     setUrlNotice("");
     setUrlError("");
-  }, [settingsOpen, apiBaseUrl]);
+    setTgInput(doctorTelegramUsername);
+    setPhoneInput(doctorPhone);
+    setContactNotice("");
+  }, [settingsOpen, apiBaseUrl, doctorTelegramUsername, doctorPhone]);
 
   async function handleTestAndSave() {
     if (!urlInput.trim()) return;
@@ -81,6 +93,14 @@ export function SettingsModal() {
     setUrlNotice("Reset");
   }
 
+  async function handleSaveContact() {
+    await updateDoctorContact({
+      telegramUsername: tgInput,
+      phone: phoneInput,
+    });
+    setContactNotice("Saved");
+  }
+
   return (
     <Modal
       visible={settingsOpen}
@@ -105,7 +125,7 @@ export function SettingsModal() {
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <View style={styles.titleRow}>
               <Server size={16} color={colors.primary} />
-              <Text style={[styles.title, { color: colors.ink }]}>API Server</Text>
+              <Text style={[styles.title, { color: colors.ink }]}>Settings</Text>
             </View>
             <View style={styles.headerRight}>
               <Pressable
@@ -127,109 +147,190 @@ export function SettingsModal() {
             </View>
           </View>
 
-          <View style={styles.body}>
-            {health && (
-              <View
-                style={[
-                  styles.healthStrip,
-                  { backgroundColor: colors.safeSoft, borderColor: colors.safeBorder },
-                ]}
-              >
-                <Wifi size={13} color={colors.safe} />
-                <Text
-                  style={[styles.healthText, { color: colors.safeText }]}
-                  numberOfLines={1}
-                >
-                  Online · {apiBaseUrl}
-                </Text>
-              </View>
-            )}
-
-            <TextInput
-              value={urlInput}
-              onChangeText={setUrlInput}
-              placeholder="https://cura-f8uw.onrender.com/api/v1"
-              placeholderTextColor={colors.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            {/* API Server Section */}
+            <View
               style={[
-                styles.input,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  color: colors.ink,
-                },
+                styles.section,
+                { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
-            />
+            >
+              <Text style={[styles.sectionTitle, { color: colors.ink }]}>API Server</Text>
 
-            {Boolean(urlNotice) && (
-              <View
+              {health && (
+                <View
+                  style={[
+                    styles.healthStrip,
+                    { backgroundColor: colors.safeSoft, borderColor: colors.safeBorder },
+                  ]}
+                >
+                  <Wifi size={13} color={colors.safe} />
+                  <Text
+                    style={[styles.healthText, { color: colors.safeText }]}
+                    numberOfLines={1}
+                  >
+                    Online · {apiBaseUrl}
+                  </Text>
+                </View>
+              )}
+
+              <TextInput
+                value={urlInput}
+                onChangeText={setUrlInput}
+                placeholder="https://cura-f8uw.onrender.com/api/v1"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
                 style={[
-                  styles.feedbackBox,
-                  { backgroundColor: colors.safeSoft, borderColor: colors.safeBorder },
+                  styles.input,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                    color: colors.ink,
+                  },
                 ]}
-              >
-                <CheckCircle2 size={14} color={colors.safe} />
-                <Text style={[styles.feedbackText, { color: colors.safeText }]}>
-                  {urlNotice}
+              />
+
+              {Boolean(urlNotice) && (
+                <View
+                  style={[
+                    styles.feedbackBox,
+                    { backgroundColor: colors.safeSoft, borderColor: colors.safeBorder },
+                  ]}
+                >
+                  <CheckCircle2 size={14} color={colors.safe} />
+                  <Text style={[styles.feedbackText, { color: colors.safeText }]}>
+                    {urlNotice}
+                  </Text>
+                </View>
+              )}
+
+              {Boolean(urlError) && (
+                <View
+                  style={[
+                    styles.feedbackBox,
+                    { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
+                  ]}
+                >
+                  <Text style={[styles.feedbackText, { color: colors.dangerText }]}>
+                    {urlError}
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.btnRow}>
+                <Pressable
+                  onPress={handleTestAndSave}
+                  disabled={testingUrl}
+                  style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                >
+                  {testingUrl ? (
+                    <ActivityIndicator size="small" color={colors.white} />
+                  ) : (
+                    <Wifi size={14} color={colors.white} />
+                  )}
+                  <Text style={[styles.primaryBtnText, { color: colors.white }]}>
+                    {testingUrl ? "Testing..." : "Test & Save"}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleSaveAnyway}
+                  style={[
+                    styles.secondaryBtn,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.secondaryBtnText, { color: colors.ink }]}>Save</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleResetUrl}
+                  style={[
+                    styles.secondaryBtn,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <RotateCcw size={13} color={colors.muted} />
+                  <Text style={[styles.secondaryBtnText, { color: colors.muted }]}>
+                    Live
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Emergency SOS Doctor Contact */}
+            <View
+              style={[
+                styles.section,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.titleRow}>
+                <PhoneCall size={14} color={colors.danger} />
+                <Text style={[styles.sectionTitle, { color: colors.ink }]}>
+                  SOS Doctor Call Target
                 </Text>
               </View>
-            )}
 
-            {Boolean(urlError) && (
-              <View
+              <TextInput
+                value={tgInput}
+                onChangeText={setTgInput}
+                placeholder="Doctor Telegram username (without @)"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
                 style={[
-                  styles.feedbackBox,
-                  { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
+                  styles.input,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                    color: colors.ink,
+                  },
                 ]}
-              >
-                <Text style={[styles.feedbackText, { color: colors.dangerText }]}>
-                  {urlError}
-                </Text>
-              </View>
-            )}
+              />
 
-            <View style={styles.btnRow}>
+              <TextInput
+                value={phoneInput}
+                onChangeText={setPhoneInput}
+                placeholder="Fallback phone (+91...)"
+                placeholderTextColor={colors.muted}
+                keyboardType="phone-pad"
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                    color: colors.ink,
+                  },
+                ]}
+              />
+
+              {Boolean(contactNotice) && (
+                <View
+                  style={[
+                    styles.feedbackBox,
+                    { backgroundColor: colors.safeSoft, borderColor: colors.safeBorder },
+                  ]}
+                >
+                  <CheckCircle2 size={14} color={colors.safe} />
+                  <Text style={[styles.feedbackText, { color: colors.safeText }]}>
+                    {contactNotice}
+                  </Text>
+                </View>
+              )}
+
               <Pressable
-                onPress={handleTestAndSave}
-                disabled={testingUrl}
+                onPress={handleSaveContact}
                 style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
               >
-                {testingUrl ? (
-                  <ActivityIndicator size="small" color={colors.white} />
-                ) : (
-                  <Wifi size={14} color={colors.white} />
-                )}
                 <Text style={[styles.primaryBtnText, { color: colors.white }]}>
-                  {testingUrl ? "Testing..." : "Test & Save"}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={handleSaveAnyway}
-                style={[
-                  styles.secondaryBtn,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[styles.secondaryBtnText, { color: colors.ink }]}>Save</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={handleResetUrl}
-                style={[
-                  styles.secondaryBtn,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <RotateCcw size={13} color={colors.muted} />
-                <Text style={[styles.secondaryBtnText, { color: colors.muted }]}>
-                  Live
+                  Save SOS Contact
                 </Text>
               </Pressable>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -242,6 +343,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheet: {
+    maxHeight: "86%",
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     borderTopWidth: 1,
@@ -287,9 +389,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   body: {
-    padding: 16,
-    gap: 10,
+    padding: 14,
+    gap: 12,
     paddingBottom: 30,
+  },
+  section: {
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    padding: 12,
+    gap: 9,
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "700",
   },
   healthStrip: {
     flexDirection: "row",

@@ -23,12 +23,26 @@ import { HealthResponse, NurseProfile, PatientSummary } from "../types/cura";
 
 const NURSE_SESSION_STORAGE_KEY = "cura_nurse_auth_session_v2";
 const SELECTED_PATIENT_STORAGE_KEY = "cura_nurse_selected_patient_id";
+const DOCTOR_TG_STORAGE_KEY = "cura_nurse_doctor_tg_username";
+const DOCTOR_PHONE_STORAGE_KEY = "cura_nurse_doctor_phone";
 const POLL_INTERVAL_MS = 15000;
+
+export const ENV_DEFAULT_DOCTOR_TG = (
+  process.env.EXPO_PUBLIC_DOCTOR_TELEGRAM_USERNAME || "cura1bot"
+)
+  .trim()
+  .replace(/^@+/, "");
+
+export const ENV_DEFAULT_DOCTOR_PHONE = (
+  process.env.EXPO_PUBLIC_DOCTOR_PHONE || "+919845044110"
+).trim();
 
 interface NurseContextValue {
   hydrated: boolean;
   apiBaseUrl: string;
   envDefaultApiUrl: string;
+  doctorTelegramUsername: string;
+  doctorPhone: string;
   health: HealthResponse | null;
   activeNurse: NurseProfile | null;
   patients: PatientSummary[];
@@ -50,6 +64,7 @@ interface NurseContextValue {
   testAndSaveApiUrl: (rawUrl: string) => Promise<{ url: string; health: HealthResponse }>;
   saveApiUrlWithoutTest: (rawUrl: string) => Promise<string>;
   resetApiUrl: () => Promise<string>;
+  updateDoctorContact: (next: { telegramUsername: string; phone: string }) => Promise<void>;
 }
 
 const NurseContext = createContext<NurseContextValue | null>(null);
@@ -57,6 +72,9 @@ const NurseContext = createContext<NurseContextValue | null>(null);
 export function NurseProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [apiBaseUrl, setApiBaseUrl] = useState<string>(getActiveApiBaseUrl());
+  const [doctorTelegramUsername, setDoctorTelegramUsername] =
+    useState<string>(ENV_DEFAULT_DOCTOR_TG);
+  const [doctorPhone, setDoctorPhone] = useState<string>(ENV_DEFAULT_DOCTOR_PHONE);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [activeNurse, setActiveNurse] = useState<NurseProfile | null>(null);
   const [patients, setPatients] = useState<PatientSummary[]>([]);
@@ -156,18 +174,45 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.removeItem(NURSE_SESSION_STORAGE_KEY).catch(() => {});
   }, []);
 
-  // Hydrate persisted API URL and Nurse session
+  const updateDoctorContact = useCallback(
+    async ({ telegramUsername, phone }: { telegramUsername: string; phone: string }) => {
+      const cleanTg = telegramUsername.trim().replace(/^@+/, "") || ENV_DEFAULT_DOCTOR_TG;
+      const cleanPhone = phone.trim() || ENV_DEFAULT_DOCTOR_PHONE;
+      setDoctorTelegramUsername(cleanTg);
+      setDoctorPhone(cleanPhone);
+      await Promise.all([
+        AsyncStorage.setItem(DOCTOR_TG_STORAGE_KEY, cleanTg),
+        AsyncStorage.setItem(DOCTOR_PHONE_STORAGE_KEY, cleanPhone),
+      ]);
+    },
+    []
+  );
+
   useEffect(() => {
     let active = true;
     (async () => {
-      const [resolvedUrl, storedSessionRaw, storedPatientId] = await Promise.all([
+      const [
+        resolvedUrl,
+        storedSessionRaw,
+        storedPatientId,
+        storedDocTg,
+        storedDocPhone,
+      ] = await Promise.all([
         hydrateStoredApiUrl(),
         AsyncStorage.getItem(NURSE_SESSION_STORAGE_KEY).catch(() => null),
         AsyncStorage.getItem(SELECTED_PATIENT_STORAGE_KEY).catch(() => null),
+        AsyncStorage.getItem(DOCTOR_TG_STORAGE_KEY).catch(() => null),
+        AsyncStorage.getItem(DOCTOR_PHONE_STORAGE_KEY).catch(() => null),
       ]);
       if (!active) return;
 
       setApiBaseUrl(resolvedUrl);
+      if (storedDocTg && storedDocTg.trim()) {
+        setDoctorTelegramUsername(storedDocTg.trim().replace(/^@+/, ""));
+      }
+      if (storedDocPhone && storedDocPhone.trim()) {
+        setDoctorPhone(storedDocPhone.trim());
+      }
       if (storedSessionRaw) {
         try {
           const parsed = JSON.parse(storedSessionRaw) as Partial<NurseProfile>;
@@ -192,13 +237,11 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Fetch on hydration or API URL change
   useEffect(() => {
     if (!hydrated) return;
     refreshPatients(selectedPatientIdRef.current || null, false);
   }, [hydrated, apiBaseUrl, refreshPatients]);
 
-  // Foreground resume & periodic live server sync while signed in
   useEffect(() => {
     if (!hydrated || !activeNurse) return;
 
@@ -272,6 +315,8 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       hydrated,
       apiBaseUrl,
       envDefaultApiUrl: ENV_DEFAULT_API_URL,
+      doctorTelegramUsername,
+      doctorPhone,
       health,
       activeNurse,
       patients,
@@ -293,10 +338,13 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       testAndSaveApiUrl,
       saveApiUrlWithoutTest,
       resetApiUrl,
+      updateDoctorContact,
     }),
     [
       hydrated,
       apiBaseUrl,
+      doctorTelegramUsername,
+      doctorPhone,
       health,
       activeNurse,
       patients,
@@ -316,6 +364,7 @@ export function NurseProvider({ children }: { children: React.ReactNode }) {
       testAndSaveApiUrl,
       saveApiUrlWithoutTest,
       resetApiUrl,
+      updateDoctorContact,
     ]
   );
 

@@ -9,6 +9,7 @@ import {
   ClipboardList,
   FlaskConical,
   Inbox,
+  ShieldAlert,
 } from "lucide-react-native";
 import { NurseHeader } from "./src/components/NurseHeader";
 import { PatientPickerModal } from "./src/components/PatientPickerModal";
@@ -16,6 +17,7 @@ import { SettingsModal } from "./src/components/SettingsModal";
 import { SplashIntro } from "./src/components/SplashIntro";
 import { NurseProvider, useNurse } from "./src/context/NurseContext";
 import { CareRequestsScreen } from "./src/screens/CareRequestsScreen";
+import { EmergencySOSScreen } from "./src/screens/EmergencySOSScreen";
 import { ExcipientAuditScreen } from "./src/screens/ExcipientAuditScreen";
 import { HandoffTimelineScreen } from "./src/screens/HandoffTimelineScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
@@ -70,7 +72,7 @@ function NurseShell() {
                     paddingTop: 5,
                   },
                   tabBarLabelStyle: {
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: "700",
                   },
                 }}
@@ -89,7 +91,7 @@ function NurseShell() {
                       fontWeight: "700",
                     },
                     tabBarIcon: ({ color, size }) => (
-                      <Inbox size={size - 2} color={color} />
+                      <Inbox size={size - 3} color={color} />
                     ),
                   }}
                 />
@@ -100,7 +102,7 @@ function NurseShell() {
                   options={{
                     tabBarLabel: "Vitals",
                     tabBarIcon: ({ color, size }) => (
-                      <Activity size={size - 2} color={color} />
+                      <Activity size={size - 3} color={color} />
                     ),
                   }}
                 />
@@ -111,7 +113,7 @@ function NurseShell() {
                   options={{
                     tabBarLabel: "Excipients",
                     tabBarIcon: ({ color, size }) => (
-                      <FlaskConical size={size - 2} color={color} />
+                      <FlaskConical size={size - 3} color={color} />
                     ),
                   }}
                 />
@@ -122,7 +124,22 @@ function NurseShell() {
                   options={{
                     tabBarLabel: "Handoff",
                     tabBarIcon: ({ color, size }) => (
-                      <ClipboardList size={size - 2} color={color} />
+                      <ClipboardList size={size - 3} color={color} />
+                    ),
+                  }}
+                />
+
+                <Tab.Screen
+                  name="SOS"
+                  component={EmergencySOSScreen}
+                  options={{
+                    tabBarLabel: "SOS",
+                    tabBarActiveTintColor: colors.danger,
+                    tabBarIcon: ({ focused, size }) => (
+                      <ShieldAlert
+                        size={size - 2}
+                        color={focused ? colors.danger : colors.burnt}
+                      />
                     ),
                   }}
                 />

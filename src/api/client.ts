@@ -19,6 +19,9 @@ import {
   ShiftHandoffResponse,
   SlidingScaleUpdateRequest,
   SlidingScaleUpdateResponse,
+  TelegramBotStatusResponse,
+  TelegramPingRequest,
+  TelegramPingResponse,
   VitalsHistoryResponse,
   VitalsLogCreateRequest,
   VitalsLogCreateResponse,
@@ -427,4 +430,14 @@ export const curaApi = {
         body: JSON.stringify(payload),
       }
     ),
+
+  sendTelegramPing: (payload: TelegramPingRequest) =>
+    request<TelegramPingResponse>("/telegram/ping", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  getTelegramBotStatus: () =>
+    request<TelegramBotStatusResponse>("/telegram/bot-status"),
 };

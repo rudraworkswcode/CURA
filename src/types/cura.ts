@@ -405,9 +405,35 @@ export interface PickedImageAsset {
   fileSize?: number;
 }
 
+export interface TelegramPingRequest {
+  patient_id?: string | null;
+  actor_role: string;
+  actor_name: string;
+  message: string;
+}
+
+export interface TelegramPingResponse {
+  ok: boolean;
+  message_id: string;
+  delivery_status: string;
+  error_detail?: string | null;
+  connected_subscribers?: number;
+  telegram_mode?: string;
+}
+
+export interface TelegramBotStatusResponse {
+  bot_configured: boolean;
+  telegram_mode: string;
+  webhook_active: boolean;
+  bot_username: string;
+  bot_link: string;
+  connected_subscribers: number;
+}
+
 export type NurseTabParamList = {
   Requests: undefined;
   Vitals: undefined;
   Excipients: undefined;
   Handoff: { initialView?: "handoff" | "timeline" } | undefined;
+  SOS: undefined;
 };
