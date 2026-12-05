@@ -1,5 +1,17 @@
-import React, { useEffect, useState } from "react";
-import { AlertTriangle, FlaskConical, Pill, ShieldAlert, Upload } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Camera,
+  ChevronDown,
+  FlaskConical,
+  Loader2,
+  Pill,
+  Search,
+  ShieldAlert,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { curaApi } from "../api/client";
 
 const CATEGORY_BADGE = {
@@ -10,16 +22,28 @@ const CATEGORY_BADGE = {
   binder: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const ALLOWED_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
+
 export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
   const [profile, setProfile] = useState(null);
   const [catalog, setCatalog] = useState([]);
   const [mode, setMode] = useState("manual");
-  const [brandName, setBrandName] = useState("Jan Aushadhi Levothyroxine 50mcg");
+  const [brandName, setBrandName] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showAllOptions, setShowAllOptions] = useState(false);
   const [dosesPerDay, setDosesPerDay] = useState(1);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [removingId, setRemovingId] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [errorState, setErrorState] = useState(null);
+
+  const comboboxRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   async function loadProfile() {
     try {
@@ -30,24 +54,113 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
       setProfile(prof);
       setCatalog(cat.items || []);
     } catch (err) {
-      setError(err.message);
+      setErrorState({
+        message: err.message || "Failed to load excipient profile.",
+        code: err.errorCode || "LOAD_ERROR",
+      });
     }
   }
 
   useEffect(() => {
     setAnalysis(null);
-    setError("");
+    setErrorState(null);
+    setStatusMessage("");
+    setSelectedFile(null);
     loadProfile();
   }, [patient.id]);
 
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl("");
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(selectedFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [selectedFile]);
+
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (comboboxRef.current && !comboboxRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+        setShowAllOptions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const catalogByBrand = useMemo(() => {
+    const map = new Map();
+    for (const item of catalog) {
+      map.set(item.brand_name.toLowerCase(), item);
+    }
+    return map;
+  }, [catalog]);
+
+  const filteredCatalog = useMemo(() => {
+    const q = brandName.trim().toLowerCase();
+    if (!q || showAllOptions) {
+      return catalog;
+    }
+    return catalog.filter((item) => {
+      const haystack = [
+        item.brand_name,
+        item.active_salt,
+        item.dosage_form || "",
+        item.strength || "",
+        ...(item.aliases || []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [catalog, brandName, showAllOptions]);
+
+  function handleSelectFile(file) {
+    setErrorState(null);
+    setStatusMessage("");
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+    const validMime = file.type ? ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) : false;
+    const validExt = ALLOWED_IMAGE_EXT_RE.test(file.name || "");
+    if (!validMime && !validExt) {
+      setSelectedFile(null);
+      setErrorState({
+        message: "Unsupported file format. Please select a JPG, PNG, or WEBP image.",
+        code: "INVALID_IMAGE_TYPE",
+      });
+      return;
+    }
+    setSelectedFile(file);
+  }
+
+  function clearSelectedFile() {
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+  }
+
   async function handleManualSubmit(e) {
     e.preventDefault();
+    if (!brandName.trim()) {
+      setErrorState({
+        message: "Select or enter an Indian medicine brand name first.",
+        code: "MISSING_BRAND_NAME",
+      });
+      return;
+    }
     setBusy(true);
-    setError("");
+    setErrorState(null);
+    setStatusMessage("");
+    setDropdownOpen(false);
+    setShowAllOptions(false);
     try {
       const res = await curaApi.analyzeExcipientManual(patient.id, {
         actor_role: actorRole,
-        brand_name: brandName,
+        brand_name: brandName.trim(),
         doses_per_day: Number(dosesPerDay),
         save_to_regimen: true,
       });
@@ -55,7 +168,10 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
       await loadProfile();
       onDataMutated();
     } catch (err) {
-      setError(err.message);
+      setErrorState({
+        message: err.message || "Excipient analysis failed.",
+        code: err.errorCode || "API_ERROR",
+      });
     } finally {
       setBusy(false);
     }
@@ -64,27 +180,93 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
   async function handleImageSubmit(e) {
     e.preventDefault();
     if (!selectedFile) {
-      setError("Select a prescription image (JPEG, PNG, or WebP) first.");
+      setErrorState({
+        message: "Select or capture a prescription or medicine strip image (JPG, PNG, or WEBP) first.",
+        code: "MISSING_IMAGE",
+      });
       return;
     }
     setBusy(true);
-    setError("");
+    setErrorState(null);
+    setStatusMessage("");
     try {
       const res = await curaApi.analyzeExcipientImage(patient.id, selectedFile, actorRole, true);
       setAnalysis(res);
       await loadProfile();
       onDataMutated();
     } catch (err) {
-      setError(err.message);
+      setErrorState({
+        message: err.message || "OCR extraction failed.",
+        code: err.errorCode || "OCR_ERROR",
+      });
     } finally {
       setBusy(false);
     }
   }
 
+  async function handleRemovePrescription(prescriptionId, brandLabel) {
+    if (!prescriptionId) return;
+    setRemovingId(prescriptionId);
+    setErrorState(null);
+    setStatusMessage("");
+    try {
+      const res = await fetch(
+        `${curaApi.baseUrl}/patients/${patient.id}/excipients/prescriptions/${encodeURIComponent(prescriptionId)}`,
+        { method: "DELETE" },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.detail || `Failed to remove ${brandLabel} (${res.status})`);
+        err.errorCode = data.error_code || "DELETE_FAILED";
+        throw err;
+      }
+
+      // Immediately reflect recalculated regimen, excipient load, and conflict alerts
+      setProfile({
+        patient_id: data.patient_id,
+        allergies: data.allergies,
+        chronic_conditions: data.chronic_conditions,
+        active_prescriptions: data.active_prescriptions,
+        polypharmacy_load: data.polypharmacy_load,
+        unresolved_alerts: data.unresolved_alerts,
+      });
+
+      setAnalysis((prev) => {
+        if (!prev) return null;
+        const remainingAnalyzed = (prev.analyzed_medications || []).filter(
+          (med) => med.prescription_id !== prescriptionId,
+        );
+        if (remainingAnalyzed.length === 0) {
+          return null;
+        }
+        return {
+          ...prev,
+          analyzed_medications: remainingAnalyzed,
+          conflicts: data.unresolved_alerts || [],
+          polypharmacy_load: data.polypharmacy_load,
+        };
+      });
+
+      setStatusMessage(
+        `Removed ${data.removed_brand_name || brandLabel} from active regimen. Cumulative excipient load and conflict flags recalculated.`,
+      );
+      onDataMutated();
+    } catch (err) {
+      setErrorState({
+        message: err.message || `Could not remove ${brandLabel}.`,
+        code: err.errorCode || "DELETE_FAILED",
+      });
+    } finally {
+      setRemovingId("");
+    }
+  }
+
   const poly = profile?.polypharmacy_load;
-  const sodiumPct = poly
-    ? Math.min(100, Math.round((poly.daily_excipient_sodium_mg / poly.daily_sodium_limit_mg) * 100))
-    : 0;
+  const unresolvedAlerts = profile?.unresolved_alerts || [];
+  const sodiumPct =
+    poly && poly.daily_sodium_limit_mg > 0
+      ? Math.min(100, Math.round((poly.daily_excipient_sodium_mg / poly.daily_sodium_limit_mg) * 100))
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -99,7 +281,10 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
             <div className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-sm">
               <button
                 type="button"
-                onClick={() => setMode("manual")}
+                onClick={() => {
+                  setMode("manual");
+                  setErrorState(null);
+                }}
                 className={`px-3 py-1 rounded-md font-medium ${
                   mode === "manual" ? "bg-primary text-white" : "text-muted hover:text-ink"
                 }`}
@@ -108,7 +293,10 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
               </button>
               <button
                 type="button"
-                onClick={() => setMode("ocr")}
+                onClick={() => {
+                  setMode("ocr");
+                  setErrorState(null);
+                }}
                 className={`px-3 py-1 rounded-md font-medium ${
                   mode === "ocr" ? "bg-primary text-white" : "text-muted hover:text-ink"
                 }`}
@@ -121,29 +309,129 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
           {mode === "manual" ? (
             <form onSubmit={handleManualSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-muted mb-1">
-                    Indian Brand / Jan Aushadhi Medication
-                  </label>
-                  <input
-                    list="indian-brand-catalog"
-                    value={brandName}
-                    onChange={(e) => setBrandName(e.target.value)}
-                    placeholder="e.g. Telmikind 40, Glycomet 500 SR, Jan Aushadhi Levothyroxine 50mcg"
-                    className="w-full rounded-lg border border-border px-3 py-2 text-sm bg-white"
-                    required
-                  />
-                  <datalist id="indian-brand-catalog">
-                    {catalog.map((c) => (
-                      <option key={c.brand_name} value={c.brand_name}>
-                        {c.active_salt} ({c.strength})
-                      </option>
-                    ))}
-                  </datalist>
+                <div className="sm:col-span-2 relative" ref={comboboxRef}>
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor="excipient-brand-search" className="block text-xs font-medium text-muted">
+                      Indian Brand / Jan Aushadhi Medication
+                    </label>
+                    <span className="text-[11px] text-muted">{catalog.length} seeded options</span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <Search className="w-4 h-4 text-muted absolute left-3 pointer-events-none" />
+                    <input
+                      id="excipient-brand-search"
+                      type="text"
+                      value={brandName}
+                      onFocus={() => {
+                        setDropdownOpen(true);
+                        if (!brandName.trim()) setShowAllOptions(true);
+                      }}
+                      onChange={(e) => {
+                        setBrandName(e.target.value);
+                        setShowAllOptions(false);
+                        setDropdownOpen(true);
+                      }}
+                      placeholder="Search or pick from Indian medicines (e.g. Telma 40, Losar 50, Pan-D, Crocin Syrup)"
+                      className="w-full rounded-lg border border-border pl-9 pr-16 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      autoComplete="off"
+                      role="combobox"
+                      aria-expanded={dropdownOpen}
+                      aria-controls="indian-brand-listbox"
+                      required
+                    />
+                    <div className="absolute right-1.5 flex items-center gap-0.5">
+                      {brandName && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBrandName("");
+                            setShowAllOptions(true);
+                            setDropdownOpen(true);
+                          }}
+                          aria-label="Clear selected medicine"
+                          className="p-1 text-muted hover:text-ink rounded"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextOpen = !dropdownOpen;
+                          setDropdownOpen(nextOpen);
+                          setShowAllOptions(nextOpen);
+                        }}
+                        aria-label="Browse all seeded Indian medicines"
+                        className="p-1 text-muted hover:text-ink rounded"
+                      >
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {dropdownOpen && (
+                    <ul
+                      id="indian-brand-listbox"
+                      role="listbox"
+                      className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-white shadow-lg divide-y divide-border/60"
+                    >
+                      {filteredCatalog.length > 0 ? (
+                        filteredCatalog.map((item) => (
+                          <li key={item.brand_name} role="option" aria-selected={brandName === item.brand_name}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBrandName(item.brand_name);
+                                setDropdownOpen(false);
+                                setShowAllOptions(false);
+                              }}
+                              className={`w-full text-left px-3 py-2 text-sm hover:bg-surface transition-colors ${
+                                brandName === item.brand_name ? "bg-primary-soft/50" : ""
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1">
+                                <span className="font-semibold text-ink">{item.brand_name}</span>
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                                  {item.dosage_form || "Tablet"}
+                                </span>
+                              </div>
+                              <div className="text-xs text-muted mt-0.5 flex flex-wrap items-center gap-1.5">
+                                <span>
+                                  {item.active_salt} ({item.strength})
+                                </span>
+                                <span>·</span>
+                                <span>{item.excipients.length} excipients</span>
+                                {item.is_jan_aushadhi && (
+                                  <span className="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 font-medium">
+                                    Jan Aushadhi
+                                  </span>
+                                )}
+                                {item.is_nti_drug && (
+                                  <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 font-medium">
+                                    NTI
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          </li>
+                        ))
+                      ) : (
+                        <li className="px-3 py-2.5 text-xs text-muted">
+                          No seeded catalog match for "{brandName}". You can still submit a custom brand name or clear
+                          search to browse all {catalog.length} medicines.
+                        </li>
+                      )}
+                    </ul>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-muted mb-1">Doses / Day</label>
+                  <label htmlFor="excipient-doses-per-day" className="block text-xs font-medium text-muted mb-1">
+                    Doses / Day
+                  </label>
                   <input
+                    id="excipient-doses-per-day"
                     type="number"
                     min={1}
                     max={12}
@@ -155,49 +443,124 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted">
-                  Active actor: <span className="font-semibold capitalize">{actorRole}</span> · Cross-checks OpenFDA/DailyMed-mapped Indian excipients.
+                  Active actor: <span className="font-semibold capitalize">{actorRole}</span> · Cross-checks
+                  OpenFDA/DailyMed-mapped Indian excipients.
                 </p>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
                 >
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                   {busy ? "Analyzing..." : "Analyze Excipients"}
                 </button>
               </div>
             </form>
           ) : (
             <form onSubmit={handleImageSubmit} className="space-y-4">
-              <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-xl p-6 cursor-pointer hover:bg-surface">
-                <Upload className="w-6 h-6 text-primary mb-2" />
-                <span className="text-sm font-medium">
-                  {selectedFile ? selectedFile.name : "Upload prescription photo (JPEG, PNG, WebP)"}
+              <div className="border-2 border-dashed border-border rounded-xl p-5 bg-surface/40 space-y-3">
+                <div className="flex flex-col items-center text-center">
+                  <Upload className="w-6 h-6 text-primary mb-1.5" />
+                  <p className="text-sm font-medium text-ink">
+                    {selectedFile ? selectedFile.name : "Upload or capture a prescription / medicine strip photo"}
+                  </p>
+                  <p className="text-xs text-muted mt-1">
+                    Accepts JPG, PNG, or WEBP · Gemini Vision extracts drug names only — zero LLM dosage math or drug
+                    swaps.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border bg-white text-sm font-medium text-ink cursor-pointer hover:bg-surface">
+                    <Upload className="w-4 h-4 text-primary" />
+                    Choose Image
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-primary/40 bg-primary-soft/40 text-sm font-medium text-primary cursor-pointer hover:bg-primary-soft/70">
+                    <Camera className="w-4 h-4" />
+                    Capture with Camera
+                    <input
+                      ref={cameraInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="environment"
+                      onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {selectedFile && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-white p-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {previewUrl && (
+                        <img
+                          src={previewUrl}
+                          alt="Selected prescription preview"
+                          className="w-12 h-12 rounded-md object-cover border border-border shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-ink truncate">{selectedFile.name}</p>
+                        <p className="text-[11px] text-muted">
+                          {(selectedFile.size / 1024).toFixed(1)} KB · {selectedFile.type || "image"}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearSelectedFile}
+                      disabled={busy}
+                      className="inline-flex items-center gap-1 text-xs text-muted hover:text-danger px-2 py-1 rounded"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted">
+                  Matched Indian drugs are cross-checked immediately against {patient.full_name}'s allergies and chronic
+                  conditions.
                 </span>
-                <span className="text-xs text-muted mt-1">
-                  Gemini Vision extracts drug names only — zero LLM dosage math or drug swaps.
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
-              </label>
-              <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+                  disabled={busy || !selectedFile}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
                 >
-                  {busy ? "Running Gemini OCR..." : "Extract & Cross-Check"}
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {busy ? "Scanning with Gemini Vision..." : "Extract & Cross-Check"}
                 </button>
               </div>
             </form>
           )}
 
-          {error && (
-            <div className="mt-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger">
-              {error}
+          {statusMessage && (
+            <div className="mt-4 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900">
+              {statusMessage}
+            </div>
+          )}
+
+          {errorState && (
+            <div
+              role="alert"
+              className="mt-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-danger space-y-1"
+            >
+              {errorState.code && (
+                <span className="inline-block text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-100 text-red-800 mr-2">
+                  {errorState.code}
+                </span>
+              )}
+              <span>{errorState.message}</span>
             </div>
           )}
 
@@ -219,15 +582,12 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
                   <div className="space-y-1 text-sm">
                     <p className="font-semibold">
                       {analysis.conflicts.length > 0
-                        ? `${analysis.conflicts.length} Excipient Conflict(s) Flagged — Escalated to Supervising Doctor via Telegram`
+                        ? `${analysis.conflicts.length} Excipient Conflict(s) Flagged${
+                            analysis.doctor_escalation_sent ? " — Escalated to Supervising Doctor via Telegram" : ""
+                          }`
                         : "No Excipient Conflicts Detected"}
                     </p>
                     <p>{analysis.clinical_notice}</p>
-                    {analysis.ocr_mock_fallback_used && (
-                      <p className="text-xs opacity-80">
-                        Offline OCR sample fallback used (set GEMINI_API_KEY in backend/.env for live Gemini Vision OCR).
-                      </p>
-                    )}
                   </div>
                 </div>
               </div>
@@ -252,9 +612,7 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
                         <span className="font-semibold">{c.excipient_name}</span> ({c.brand_name})
                         <p className="text-xs text-muted mt-1">{c.details}</p>
                       </div>
-                      <span className="text-xs text-danger font-medium whitespace-nowrap">
-                        Doctor Notified
-                      </span>
+                      <span className="text-xs text-danger font-medium whitespace-nowrap">Doctor Notified</span>
                     </li>
                   ))}
                 </ul>
@@ -262,40 +620,58 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
 
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Extracted Formulation Breakdown
+                  {analysis.ocr_used ? "OCR-Extracted Drugs & Formulation Breakdown" : "Extracted Formulation Breakdown"}
                 </h3>
-                {analysis.analyzed_medications.map((med, i) => (
-                  <div key={`${med.brand_name}-${i}`} className="rounded-lg border border-border p-3 bg-surface">
-                    <div className="flex flex-wrap items-center gap-2 mb-2">
-                      <span className="font-semibold text-sm">{med.brand_name}</span>
-                      <span className="text-xs text-muted">
-                        ({med.active_salt} · {med.strength} · {med.doses_per_day}x/day)
-                      </span>
-                      {med.is_jan_aushadhi && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-medium">
-                          Jan Aushadhi
-                        </span>
-                      )}
-                      {med.is_nti_drug && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">
-                          NTI Drug
-                        </span>
-                      )}
+                {analysis.analyzed_medications.map((med, i) => {
+                  const catalogMatch = catalogByBrand.get(med.brand_name.toLowerCase());
+                  return (
+                    <div key={`${med.prescription_id || med.brand_name}-${i}`} className="rounded-lg border border-border p-3 bg-surface">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-sm">{med.brand_name}</span>
+                          <span className="text-xs text-muted">
+                            ({med.active_salt} · {med.strength}
+                            {catalogMatch?.dosage_form ? ` · ${catalogMatch.dosage_form}` : ""} · {med.doses_per_day}
+                            x/day)
+                          </span>
+                          {med.is_jan_aushadhi && (
+                            <span className="text-xs px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-medium">
+                              Jan Aushadhi
+                            </span>
+                          )}
+                          {med.is_nti_drug && (
+                            <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">
+                              NTI Drug
+                            </span>
+                          )}
+                        </div>
+                        {med.prescription_id && (
+                          <button
+                            type="button"
+                            disabled={removingId === med.prescription_id}
+                            onClick={() => handleRemovePrescription(med.prescription_id, med.brand_name)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-red-200 bg-white text-xs font-medium text-danger hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            {removingId === med.prescription_id ? "Removing..." : "Remove"}
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {med.excipients.map((exc) => (
+                          <span
+                            key={exc.name}
+                            className={`text-xs px-2 py-0.5 rounded-full border ${
+                              CATEGORY_BADGE[exc.category] || CATEGORY_BADGE.binder
+                            }`}
+                          >
+                            {exc.name} · {exc.mg_per_unit}mg ({exc.category})
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {med.excipients.map((exc) => (
-                        <span
-                          key={exc.name}
-                          className={`text-xs px-2 py-0.5 rounded-full border ${
-                            CATEGORY_BADGE[exc.category] || CATEGORY_BADGE.binder
-                          }`}
-                        >
-                          {exc.name} · {exc.mg_per_unit}mg ({exc.category})
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -309,17 +685,15 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
           </div>
 
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-muted">Known Allergies</span>
-              <span className="font-medium text-danger">
+              <span className="font-medium text-danger text-right">
                 {patient.allergies.length ? patient.allergies.join(", ") : "None"}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-muted">Conditions</span>
-              <span className="font-medium text-right">
-                {patient.chronic_conditions.join(", ")}
-              </span>
+              <span className="font-medium text-right">{patient.chronic_conditions.join(", ")}</span>
             </div>
           </div>
 
@@ -334,7 +708,9 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${poly.sodium_limit_exceeded ? "bg-danger" : "bg-primary"}`}
+                    className={`h-full rounded-full transition-all ${
+                      poly.sodium_limit_exceeded ? "bg-danger" : "bg-primary"
+                    }`}
                     style={{ width: `${sodiumPct}%` }}
                   />
                 </div>
@@ -376,6 +752,47 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
                   </div>
                 </div>
               )}
+
+              <div className="pt-2 border-t border-border space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-ink">Active Conflict Flags</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-semibold ${
+                      unresolvedAlerts.length > 0 ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"
+                    }`}
+                  >
+                    {unresolvedAlerts.length}
+                  </span>
+                </div>
+                {unresolvedAlerts.length > 0 ? (
+                  <ul className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {unresolvedAlerts.map((alert) => (
+                      <li
+                        key={alert.id}
+                        className="rounded-lg border border-red-200/80 bg-red-50/60 p-2 text-xs text-ink"
+                      >
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          <span
+                            className={`uppercase text-[10px] px-1.5 py-0.2 rounded ${
+                              alert.severity === "critical"
+                                ? "bg-red-200 text-red-900"
+                                : "bg-amber-200 text-amber-900"
+                            }`}
+                          >
+                            {alert.conflict_type.replaceAll("_", " ")}
+                          </span>
+                          <span className="truncate">{alert.excipient_name}</span>
+                        </div>
+                        <p className="text-[11px] text-muted mt-0.5">
+                          {alert.brand_name}: {alert.details}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted">No unresolved allergy or chronic condition conflicts.</p>
+                )}
+              </div>
             </div>
           )}
         </aside>
@@ -383,32 +800,69 @@ export default function ExcipientPanel({ patient, actorRole, onDataMutated }) {
 
       {/* Active Prescriptions Table */}
       <section className="bg-card border border-border rounded-xl p-5 shadow-sm">
-        <h3 className="font-semibold text-base mb-3">Active Regimen & Inactive Ingredients</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {(profile?.active_prescriptions || []).map((rx) => (
-            <div key={rx.id} className="rounded-lg border border-border p-3.5 bg-surface/60">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <div className="font-semibold text-sm">{rx.brand_name}</div>
-                <span className="text-xs text-muted">{rx.doses_per_day}x/day · {rx.source}</span>
-              </div>
-              <div className="text-xs text-muted mb-2">
-                Active Salt: <span className="font-medium text-ink">{rx.active_salt}</span> ({rx.strength})
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {rx.excipients.map((exc) => (
-                  <span
-                    key={`${rx.id}-${exc.name}`}
-                    className={`text-[11px] px-2 py-0.5 rounded-full border ${
-                      CATEGORY_BADGE[exc.category] || CATEGORY_BADGE.binder
-                    }`}
-                  >
-                    {exc.name} ({exc.mg_per_unit}mg)
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 className="font-semibold text-base">Active Regimen & Inactive Ingredients</h3>
+          <span className="text-xs text-muted">
+            {(profile?.active_prescriptions || []).length} active medication(s)
+          </span>
         </div>
+
+        {(profile?.active_prescriptions || []).length === 0 ? (
+          <p className="text-sm text-muted py-4 text-center border border-dashed border-border rounded-lg">
+            No active medications in regimen. Add a medicine manually or scan a prescription photo above.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(profile?.active_prescriptions || []).map((rx) => {
+              const catalogMatch = catalogByBrand.get(rx.brand_name.toLowerCase());
+              const isRemoving = removingId === rx.id;
+              return (
+                <div key={rx.id} className="rounded-lg border border-border p-3.5 bg-surface/60">
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <div>
+                      <div className="font-semibold text-sm flex flex-wrap items-center gap-1.5">
+                        <span>{rx.brand_name}</span>
+                        {catalogMatch?.dosage_form && (
+                          <span className="text-[11px] font-normal px-1.5 py-0.5 rounded bg-white border border-border text-muted">
+                            {catalogMatch.dosage_form}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-muted">
+                        {rx.doses_per_day}x/day · {rx.source}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isRemoving}
+                      onClick={() => handleRemovePrescription(rx.id, rx.brand_name)}
+                      aria-label={`Remove ${rx.brand_name}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-red-200 bg-white text-xs font-medium text-danger hover:bg-red-50 disabled:opacity-50 shrink-0"
+                    >
+                      {isRemoving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                      {isRemoving ? "Removing..." : "Remove"}
+                    </button>
+                  </div>
+                  <div className="text-xs text-muted mb-2">
+                    Active Salt: <span className="font-medium text-ink">{rx.active_salt}</span> ({rx.strength})
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {rx.excipients.map((exc) => (
+                      <span
+                        key={`${rx.id}-${exc.name}`}
+                        className={`text-[11px] px-2 py-0.5 rounded-full border ${
+                          CATEGORY_BADGE[exc.category] || CATEGORY_BADGE.binder
+                        }`}
+                      >
+                        {exc.name} ({exc.mg_per_unit}mg)
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );

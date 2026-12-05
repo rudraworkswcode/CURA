@@ -1,9 +1,10 @@
 [
   {
     "brand_name": "Telma 40",
-    "aliases": ["Telma-40", "Telma 40mg"],
+    "aliases": ["Telma", "Telma-40", "Telma 40mg", "Telmisartan 40"],
     "active_salt": "Telmisartan",
     "strength": "40 mg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
@@ -20,6 +21,7 @@
     "aliases": ["Telmikind-40", "Telmikind 40mg"],
     "active_salt": "Telmisartan",
     "strength": "40 mg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
@@ -35,6 +37,7 @@
     "aliases": ["PMBJP Telmisartan 40", "Telmisartan 40 Jan Aushadhi"],
     "active_salt": "Telmisartan",
     "strength": "40 mg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": true,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
@@ -46,15 +49,34 @@
   },
   {
     "brand_name": "Glycomet 500 SR",
-    "aliases": ["Glycomet SR 500", "Glycomet-500 SR"],
+    "aliases": ["Glycomet", "Glycomet 500", "Glycomet SR 500", "Glycomet-500 SR", "Metformin 500"],
     "active_salt": "Metformin Hydrochloride",
     "strength": "500 mg SR",
+    "dosage_form": "Sustained-Release Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
     "excipients": [
       { "name": "Hypromellose (HPMC SR Polymer)", "category": "binder", "mg_per_unit": 110.0, "risk_tags": ["sr_release_polymer"] },
       { "name": "Sodium Carboxymethylcellulose", "category": "sodium", "mg_per_unit": 14.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 32.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Glycomet-GP",
+    "aliases": ["Glycomet GP", "Glycomet-GP 1", "Glycomet GP 1", "Glycomet-GP 2", "Glimepiride + Metformin"],
+    "active_salt": "Glimepiride + Metformin Hydrochloride",
+    "strength": "1 mg + 500 mg SR",
+    "dosage_form": "Sustained-Release Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 88.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Hypromellose (HPMC SR Polymer)", "category": "binder", "mg_per_unit": 95.0, "risk_tags": ["sr_release_polymer"] },
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 15.5, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Povidone K30", "category": "binder", "mg_per_unit": 12.0, "risk_tags": [] },
       { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] }
     ]
   },
@@ -63,6 +85,7 @@
     "aliases": ["PMBJP Metformin 500 SR", "Metformin 500 SR Jan Aushadhi"],
     "active_salt": "Metformin Hydrochloride",
     "strength": "500 mg SR",
+    "dosage_form": "Sustained-Release Tablet",
     "is_jan_aushadhi": true,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
@@ -73,31 +96,122 @@
     ]
   },
   {
+    "brand_name": "Amlopres 5",
+    "aliases": ["Amlopres", "Amlopres-5", "Amlopres 5mg", "Amlodipine 5"],
+    "active_salt": "Amlodipine Besylate",
+    "strength": "5 mg",
+    "dosage_form": "Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 62.0, "risk_tags": [] },
+      { "name": "Calcium Hydrogen Phosphate Anhydrous", "category": "binder", "mg_per_unit": 38.0, "risk_tags": [] },
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 12.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 3.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Amlong 5",
+    "aliases": ["Amlong 5mg", "Amlodipine 5mg"],
+    "active_salt": "Amlodipine Besylate",
+    "strength": "5 mg",
+    "dosage_form": "Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 11.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Calcium Hydrogen Phosphate", "category": "binder", "mg_per_unit": 40.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Losar 50",
+    "aliases": ["Losar", "Losar-50", "Losar 50mg", "Losartan 50"],
+    "active_salt": "Losartan Potassium",
+    "strength": "50 mg",
+    "dosage_form": "Film-Coated Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 72.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Tartrazine (FD&C Yellow 5)", "category": "dye", "mg_per_unit": 0.5, "risk_tags": ["tartrazine", "azo_dye"] },
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 48.0, "risk_tags": [] },
+      { "name": "Pregelatinized Starch", "category": "binder", "mg_per_unit": 20.0, "risk_tags": [] },
+      { "name": "Hydroxypropyl Cellulose", "category": "binder", "mg_per_unit": 8.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 3.5, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Storvas 10",
+    "aliases": ["Storvas", "Storvas-10", "Storvas 10mg", "Storvas 20", "Atorvastatin 10"],
+    "active_salt": "Atorvastatin Calcium",
+    "strength": "10 mg",
+    "dosage_form": "Film-Coated Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Calcium Carbonate", "category": "binder", "mg_per_unit": 33.0, "risk_tags": [] },
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 42.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 54.0, "risk_tags": [] },
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 10.5, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Polysorbate 80", "category": "binder", "mg_per_unit": 1.5, "risk_tags": [] },
+      { "name": "Hydroxypropyl Cellulose", "category": "binder", "mg_per_unit": 6.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 2.5, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Pan-D",
+    "aliases": ["Pan D", "Pan-D Capsule", "Pan D 40", "Pantoprazole + Domperidone", "Pantoprazole"],
+    "active_salt": "Pantoprazole Sodium + Domperidone",
+    "strength": "40 mg + 30 mg SR",
+    "dosage_form": "Sustained-Release Capsule",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sodium Carbonate", "category": "sodium", "mg_per_unit": 16.5, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Mannitol", "category": "sugar", "mg_per_unit": 84.0, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Crospovidone", "category": "binder", "mg_per_unit": 18.0, "risk_tags": [] },
+      { "name": "Hypromellose", "category": "binder", "mg_per_unit": 22.0, "risk_tags": ["sr_release_polymer"] },
+      { "name": "Methacrylic Acid Copolymer", "category": "binder", "mg_per_unit": 15.0, "risk_tags": [] },
+      { "name": "Calcium Stearate", "category": "binder", "mg_per_unit": 3.0, "risk_tags": [] }
+    ]
+  },
+  {
     "brand_name": "Thyronorm 50mcg",
-    "aliases": ["Thyronorm 50", "Thyronorm 50 mcg"],
+    "aliases": ["Thyronorm", "Thyronorm 50", "Thyronorm 50 mcg", "Thyronorm 25mcg", "Thyronorm 75mcg"],
     "active_salt": "Levothyroxine Sodium",
     "strength": "50 mcg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": true,
     "source_dataset": "OpenFDA/DailyMed-mapped",
     "excipients": [
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 52.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
       { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 60.0, "risk_tags": [] },
       { "name": "Mannitol", "category": "sugar", "mg_per_unit": 20.0, "risk_tags": ["diabetes_hidden_sugar"] },
-      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 6.0, "risk_tags": ["hypertension_sodium"] }
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 6.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 2.0, "risk_tags": [] }
     ]
   },
   {
     "brand_name": "Eltroxin 50mcg",
-    "aliases": ["Eltroxin 50", "Eltroxin 50 mcg"],
+    "aliases": ["Eltroxin", "Eltroxin 50", "Eltroxin 50 mcg", "Eltroxin 100mcg"],
     "active_salt": "Levothyroxine Sodium",
     "strength": "50 mcg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": true,
     "source_dataset": "OpenFDA/DailyMed-mapped",
     "excipients": [
       { "name": "Sodium Citrate", "category": "sodium", "mg_per_unit": 10.0, "risk_tags": ["hypertension_sodium"] },
       { "name": "Acacia Gum", "category": "binder", "mg_per_unit": 15.0, "risk_tags": [] },
-      { "name": "Lactose Anhydrous", "category": "allergen", "mg_per_unit": 55.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] }
+      { "name": "Lactose Anhydrous", "category": "allergen", "mg_per_unit": 55.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Maize Starch", "category": "binder", "mg_per_unit": 18.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 2.0, "risk_tags": [] }
     ]
   },
   {
@@ -105,6 +219,7 @@
     "aliases": ["PMBJP Levothyroxine 50mcg", "Levothyroxine 50mcg Jan Aushadhi"],
     "active_salt": "Levothyroxine Sodium",
     "strength": "50 mcg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": true,
     "is_nti_drug": true,
     "source_dataset": "OpenFDA/DailyMed-mapped",
@@ -115,23 +230,118 @@
     ]
   },
   {
-    "brand_name": "Amlong 5",
-    "aliases": ["Amlong 5mg", "Amlodipine 5mg"],
-    "active_salt": "Amlodipine Besylate",
-    "strength": "5 mg",
+    "brand_name": "Dolo 650",
+    "aliases": ["Dolo-650", "Dolo 650mg", "Dolo", "Paracetamol 650", "Acetaminophen 650"],
+    "active_salt": "Paracetamol",
+    "strength": "650 mg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
     "excipients": [
-      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 11.0, "risk_tags": ["hypertension_sodium"] },
-      { "name": "Calcium Hydrogen Phosphate", "category": "binder", "mg_per_unit": 40.0, "risk_tags": [] }
+      { "name": "Maize Starch", "category": "binder", "mg_per_unit": 55.0, "risk_tags": [] },
+      { "name": "Povidone K30", "category": "binder", "mg_per_unit": 16.0, "risk_tags": [] },
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 14.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Purified Talc", "category": "binder", "mg_per_unit": 8.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Crocin Syrup",
+    "aliases": ["Crocin", "Crocin 120 Syrup", "Crocin 240 Syrup", "Crocin Suspension", "Paracetamol Syrup"],
+    "active_salt": "Paracetamol",
+    "strength": "120 mg / 5 mL",
+    "dosage_form": "Oral Syrup",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Sucrose", "category": "sugar", "mg_per_unit": 1650.0, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Sorbitol Solution", "category": "sugar", "mg_per_unit": 350.0, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Sodium Benzoate", "category": "allergen", "mg_per_unit": 8.5, "risk_tags": ["benzoate", "preservative", "hypertension_sodium"] },
+      { "name": "Carmoisine (Azorubine)", "category": "dye", "mg_per_unit": 0.4, "risk_tags": ["azo_dye"] },
+      { "name": "Citric Acid Monohydrate", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] },
+      { "name": "Xanthan Gum", "category": "binder", "mg_per_unit": 10.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Combiflam",
+    "aliases": ["Combiflam Tablet", "Ibuprofen + Paracetamol", "Combiflam Plus"],
+    "active_salt": "Ibuprofen + Paracetamol",
+    "strength": "400 mg + 325 mg",
+    "dosage_form": "Film-Coated Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Maize Starch", "category": "binder", "mg_per_unit": 45.0, "risk_tags": [] },
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 18.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Sodium Lauryl Sulfate", "category": "sodium", "mg_per_unit": 4.5, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Colloidal Silicon Dioxide", "category": "binder", "mg_per_unit": 6.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] },
+      { "name": "Titanium Dioxide", "category": "binder", "mg_per_unit": 4.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Montair LC",
+    "aliases": ["Montair-LC", "Montair LC Tablet", "Montelukast + Levocetirizine"],
+    "active_salt": "Montelukast Sodium + Levocetirizine Dihydrochloride",
+    "strength": "10 mg + 5 mg",
+    "dosage_form": "Film-Coated Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 92.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
+      { "name": "Sunset Yellow FCF", "category": "dye", "mg_per_unit": 0.6, "risk_tags": ["sunset_yellow", "azo_dye"] },
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 68.0, "risk_tags": [] },
+      { "name": "Croscarmellose Sodium", "category": "sodium", "mg_per_unit": 11.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Hydroxypropyl Cellulose", "category": "binder", "mg_per_unit": 7.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 3.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Augmentin 625",
+    "aliases": ["Augmentin 625 Duo", "Augmentin-625", "Augmentin", "Amoxicillin + Clavulanic Acid"],
+    "active_salt": "Amoxicillin + Clavulanic Acid",
+    "strength": "500 mg + 125 mg",
+    "dosage_form": "Film-Coated Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 85.0, "risk_tags": [] },
+      { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 16.0, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Colloidal Silicon Dioxide", "category": "binder", "mg_per_unit": 12.0, "risk_tags": [] },
+      { "name": "Hypromellose", "category": "binder", "mg_per_unit": 14.0, "risk_tags": [] },
+      { "name": "Magnesium Stearate", "category": "binder", "mg_per_unit": 7.0, "risk_tags": [] },
+      { "name": "Titanium Dioxide", "category": "binder", "mg_per_unit": 5.0, "risk_tags": [] }
+    ]
+  },
+  {
+    "brand_name": "Metolar XR",
+    "aliases": ["Metolar XR 50", "Metolar-XR", "Metolar XR 25", "Metolar", "Metoprolol Succinate"],
+    "active_salt": "Metoprolol Succinate",
+    "strength": "50 mg XR",
+    "dosage_form": "Extended-Release Tablet",
+    "is_jan_aushadhi": false,
+    "is_nti_drug": false,
+    "source_dataset": "OpenFDA/DailyMed-mapped",
+    "excipients": [
+      { "name": "Ethylcellulose", "category": "binder", "mg_per_unit": 42.0, "risk_tags": ["sr_release_polymer"] },
+      { "name": "Hypromellose", "category": "binder", "mg_per_unit": 38.0, "risk_tags": ["sr_release_polymer"] },
+      { "name": "Microcrystalline Cellulose", "category": "binder", "mg_per_unit": 64.0, "risk_tags": [] },
+      { "name": "Sodium Stearyl Fumarate", "category": "sodium", "mg_per_unit": 8.5, "risk_tags": ["hypertension_sodium"] },
+      { "name": "Sucrose Spheres", "category": "sugar", "mg_per_unit": 58.0, "risk_tags": ["diabetes_hidden_sugar"] },
+      { "name": "Titanium Dioxide", "category": "binder", "mg_per_unit": 3.0, "risk_tags": [] }
     ]
   },
   {
     "brand_name": "Amaryl 1",
-    "aliases": ["Amaryl 1mg", "Glimepiride 1mg"],
+    "aliases": ["Amaryl", "Amaryl 1mg", "Glimepiride 1mg"],
     "active_salt": "Glimepiride",
     "strength": "1 mg",
+    "dosage_form": "Tablet",
     "is_jan_aushadhi": false,
     "is_nti_drug": false,
     "source_dataset": "OpenFDA/DailyMed-mapped",
@@ -139,7 +349,7 @@
       { "name": "Lactose Monohydrate", "category": "allergen", "mg_per_unit": 137.0, "risk_tags": ["lactose", "diabetes_hidden_sugar"] },
       { "name": "Sodium Starch Glycolate", "category": "sodium", "mg_per_unit": 9.0, "risk_tags": ["hypertension_sodium"] },
       { "name": "Sodium Metabisulfite", "category": "allergen", "mg_per_unit": 0.5, "risk_tags": ["sulfites"] },
-      { "name": "Sunset Yellow FCF", "category": "dye", "mg_per_unit": 0.3, "risk_tags": ["azo_dye"] }
+      { "name": "Sunset Yellow FCF", "category": "dye", "mg_per_unit": 0.3, "risk_tags": ["sunset_yellow", "azo_dye"] }
     ]
   }
 ]

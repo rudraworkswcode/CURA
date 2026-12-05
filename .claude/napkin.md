@@ -13,6 +13,10 @@
    Do instead: Audit every code change and dependency against `docs/Architecture.md`, `docs/Tech-stack.md`, `docs/Criteria.md`, and `docs/Sample Data.md`.
 3. **[2026-12-05] Offline Telegram demo fallback must always work**
    Do instead: Persist every outbound Telegram payload to `telegram_messages` regardless of whether `TELEGRAM_BOT_TOKEN` is configured.
+4. **[2026-12-05] `backend/.env` path resolution & live Gemini OCR error contract**
+   Do instead: Resolve `GEMINI_API_KEY` from `os.environ` or explicit `backend/.env` (`dotenv_values`) inside `ocr_service.py` so running from repo root still loads `backend/.env`; return structured `503 MISSING_GEMINI_API_KEY` instead of mock OCR data when unset.
+5. **[2026-12-05] `CuraStore.update` in-memory mutates only the first matching row**
+   Do instead: When resolving multiple rows (e.g., recalculating `excipient_alerts` on drug removal), `select` matching rows and call `store.update(..., {"id": row["id"]}, ...)` per row for in-memory + Supabase parity.
 
 ## Shell & Command Reliability
 1. **[2026-12-05] Use `uv` + `backend/.venv` instead of WindowsApps `python.exe`**
