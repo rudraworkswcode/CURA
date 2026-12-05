@@ -4,9 +4,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Node / Vite
+# Node / Vite / Playwright
 frontend/node_modules/
 frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
 
 # Secrets
 .env
