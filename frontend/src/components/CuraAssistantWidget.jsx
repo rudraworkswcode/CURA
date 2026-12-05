@@ -12,7 +12,7 @@ const SUGGESTIONS_BY_ROLE = {
   patient: [
     "Explain my active medications and hidden excipients",
     "What happens if my vitals trigger a Dosage Lock?",
-    "How do Jan Aushadhi refills work?",
+    "How do I read my daily vitals ranges?",
   ],
   caregiver: [
     "Summarize the active patient's excipient risks",

@@ -215,11 +215,10 @@ export default function AboutUsShowcase() {
           hypertension, diabetes, or narrow-therapeutic-index conditions, inactive fillers—hidden
           sodium, lactose, sorbitol, and synthetic dyes—quietly shape daily safety.
         </p>
-        <p>
+          <p>
           CURA (<strong className="text-ink font-medium">Care, Upkeep &amp; Relief Application
-          System</strong>) brings patients, family caregivers, visiting nurses, and community Jan
-          Aushadhi volunteers onto one calm, shared record—without ever handing dosage math or
-          prescription swaps to an AI model.
+          System</strong>) brings patients, family caregivers, and visiting nurses onto one calm,
+          shared record—without ever handing dosage math or prescription swaps to an AI model.
         </p>
 
         {/* Expandable Guardrail Bento Cards */}

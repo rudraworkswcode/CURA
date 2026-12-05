@@ -8,13 +8,13 @@ const ROLES = [
   {
     id: "patient",
     label: "Patient",
-    tagline: "Calm read-only daily plan, vitals summary & refill status",
+    tagline: "Calm read-only daily plan and vitals summary",
     icon: User,
   },
   {
     id: "caregiver",
     label: "Caregiver",
-    tagline: "Hire Bengaluru nurses, audit excipients & dispatch refills",
+    tagline: "Hire Bengaluru nurses, audit excipients & track vitals",
     icon: HeartHandshake,
   },
   {

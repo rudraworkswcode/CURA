@@ -104,15 +104,6 @@ export const curaApi = {
       body: JSON.stringify(payload),
     }),
 
-  listRefills: (id) => request(`/patients/${id}/refills`),
-
-  dispatchRefill: (id, payload) =>
-    request(`/patients/${id}/refills/dispatch`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }),
-
   getTelegramPreview: ({ patientId = "", recipientRole = "" } = {}) => {
     const params = new URLSearchParams();
     if (patientId) params.set("patient_id", patientId);

@@ -19,14 +19,14 @@ const ROLE_CARDS = [
     role: "patient",
     title: "Patient",
     description:
-      "A calm, read-only daily overview of your medicines, assigned care team, recent vitals, and refill delivery status.",
+      "A calm, read-only daily overview of your medicines, assigned care team, and recent vitals.",
     icon: User,
   },
   {
     role: "caregiver",
     title: "Caregiver",
     description:
-      "Hire verified Bengaluru visiting nurses, track confirmation status, audit hidden excipients, and dispatch Jan Aushadhi refills.",
+      "Hire verified Bengaluru visiting nurses, track confirmation status, audit hidden excipients, and monitor home vitals.",
     icon: HeartHandshake,
   },
   {

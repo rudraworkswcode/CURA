@@ -19,7 +19,6 @@ import NurseHiringPanel from "./components/NurseHiringPanel";
 import NurseRequestsPanel from "./components/NurseRequestsPanel";
 import PatientHomePanel from "./components/PatientHomePanel";
 import PatientOnboarding from "./components/PatientOnboarding";
-import RefillPanel from "./components/RefillPanel";
 import TelegramPreviewPanel from "./components/TelegramPreviewPanel";
 import TimelineHandoffPanel from "./components/TimelineHandoffPanel";
 import VitalsDriftPanel from "./components/VitalsDriftPanel";
@@ -159,7 +158,6 @@ export default function App() {
       return [
         { id: "patient-home", label: "My Daily Plan" },
         { id: "patient-vitals", label: "My Vitals" },
-        { id: "patient-refills", label: "Refill Status" },
       ];
     }
     if (role === "nurse") {
@@ -184,7 +182,6 @@ export default function App() {
     return [
       { id: "hire-nurse", label: "Hire a Nurse (Bengaluru)" },
       { id: "excipients", label: "Excipient Engine" },
-      { id: "refills", label: "Jan Aushadhi Refills" },
       { id: "vitals", label: "Home Vitals" },
       { id: "timeline", label: "Care Timeline" },
       { id: "telegram", label: "Telegram Alerts" },
@@ -569,9 +566,6 @@ export default function App() {
             {authUser.role === "patient" && activeTab === "patient-vitals" && (
               <PatientHomePanel patient={patient} view="vitals" refreshKey={refreshKey} />
             )}
-            {authUser.role === "patient" && activeTab === "patient-refills" && (
-              <PatientHomePanel patient={patient} view="refills" refreshKey={refreshKey} />
-            )}
 
             {/* CAREGIVER-ONLY NURSE HIRING PANEL */}
             {authUser.role === "caregiver" && activeTab === "hire-nurse" && (
@@ -625,9 +619,6 @@ export default function App() {
                 view="handoff"
                 onDataMutated={handleDataMutated}
               />
-            )}
-            {authUser.role === "caregiver" && activeTab === "refills" && (
-              <RefillPanel patient={patient} onDataMutated={handleDataMutated} />
             )}
             {authUser.role === "caregiver" && activeTab === "telegram" && (
               <TelegramPreviewPanel refreshKey={refreshKey} />

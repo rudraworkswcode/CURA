@@ -326,7 +326,7 @@ export default function PatientOnboarding({
                   <div>
                     <div className="text-xs font-semibold text-ink">Caregiver-Led Mode</div>
                     <div className="text-[11px] text-muted mt-0.5">
-                      Family-managed vitals, excipients, and refill tracking.
+                      Family-managed vitals, excipients, and care timeline.
                     </div>
                   </div>
                 </button>

@@ -9,7 +9,6 @@ import {
   Lock,
   Send,
   ShieldAlert,
-  Truck,
 } from "lucide-react";
 
 const STEPS = [
@@ -33,9 +32,9 @@ const STEPS = [
   },
   {
     id: "04",
-    title: "Coordinate relief & refills",
+    title: "Coordinate relief & handoffs",
     summary:
-      "Switch effortlessly between Caregiver-Led and Nurse-Assisted modes, share shift handoffs, and dispatch verified volunteers to nearby Jan Aushadhi Kendras.",
+      "Switch effortlessly between Caregiver-Led and Nurse-Assisted modes, share shift handoffs, and keep doctors updated via Telegram.",
   },
 ];
 
@@ -83,7 +82,6 @@ export default function HowItWorksShowcase() {
 
   // Step 04 interactive state
   const [careMode, setCareMode] = useState("nurse"); // "caregiver" | "nurse"
-  const [refillDispatched, setRefillDispatched] = useState(false);
 
   const activeStep = STEPS[activeIndex];
 
@@ -525,26 +523,12 @@ export default function HowItWorksShowcase() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="inline-flex items-center gap-2 text-xs">
-                  <Truck className="w-3.5 h-3.5 text-[#C86D4B]" strokeWidth={1.75} />
-                  <span className="font-medium text-ink">Jan Aushadhi Kendra Refill:</span>
-                  <span
-                    className={`font-mono text-[11px] px-2 py-0.5 rounded-full border ${
-                      refillDispatched
-                        ? "border-[#2F7A6D]/40 bg-[#2F7A6D]/10 text-[#2F7A6D]"
-                        : "border-[#C86D4B]/40 bg-[#C86D4B]/10 text-[#C86D4B]"
-                    }`}
-                  >
-                    {refillDispatched ? "Volunteer Dispatched · 1.4 km" : "Low Stock · 3 days left"}
+                  <Send className="w-3.5 h-3.5 text-[#2F7A6D]" strokeWidth={1.75} />
+                  <span className="font-medium text-ink">Care Timeline &amp; Alerts:</span>
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-full border border-[#2F7A6D]/40 bg-[#2F7A6D]/10 text-[#2F7A6D]">
+                    {careMode === "nurse" ? "Nurse Handoff Synced" : "Caregiver Timeline Active"}
                   </span>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setRefillDispatched((v) => !v)}
-                  className="rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-medium text-ink hover:border-[#2F7A6D] transition-colors"
-                >
-                  {refillDispatched ? "Reset Refill" : "Dispatch Volunteer"}
-                </button>
               </div>
             </div>
           )}

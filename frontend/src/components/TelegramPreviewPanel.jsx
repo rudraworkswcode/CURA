@@ -5,7 +5,6 @@ import { curaApi } from "../api/client";
 const ROLE_STYLES = {
   doctor: "bg-red-100 text-red-800",
   caregiver: "bg-amber-100 text-amber-900",
-  volunteer: "bg-teal-100 text-teal-800",
 };
 
 export default function TelegramPreviewPanel({ refreshKey }) {
@@ -53,7 +52,6 @@ export default function TelegramPreviewPanel({ refreshKey }) {
             <option value="">All Recipients</option>
             <option value="doctor">Doctor</option>
             <option value="caregiver">Caregiver</option>
-            <option value="volunteer">Volunteer</option>
           </select>
           <button
             type="button"
@@ -75,7 +73,7 @@ export default function TelegramPreviewPanel({ refreshKey }) {
 
       {preview.messages.length === 0 ? (
         <p className="text-sm text-muted py-6 text-center border border-dashed border-border rounded-lg">
-          No Telegram alerts logged yet. Trigger an excipient conflict, danger vitals breach, 10-day drift analysis, or refill dispatch to preview messages here.
+          No Telegram alerts logged yet. Trigger an excipient conflict, danger vitals breach, or 10-day drift analysis to preview messages here.
         </p>
       ) : (
         <div className="space-y-3">
