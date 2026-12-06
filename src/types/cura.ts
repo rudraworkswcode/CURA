@@ -1,4 +1,5 @@
 export type ActorRole = "caregiver" | "nurse";
+export type AppUserRole = "caregiver" | "nurse";
 export type EventActorRole = "caregiver" | "nurse" | "system" | "doctor";
 export type Severity = "info" | "warning" | "critical";
 export type ConflictSeverity = "warning" | "critical";
@@ -13,7 +14,10 @@ export type AlertType =
   | "excipient_conflict"
   | "danger_vitals_lock"
   | "drift_review"
-  | "nurse_assignment";
+  | "refill_dispatch"
+  | "nurse_assignment"
+  | "live_sync";
+export type DeliveryStatus = "sent" | "simulated_offline" | "failed";
 export type NurseHireStatus = "pending" | "confirmed" | "declined" | "cancelled";
 export type ExcipientCategory = "binder" | "sugar" | "sodium" | "dye" | "allergen";
 
@@ -47,6 +51,28 @@ export interface PatientDetail extends PatientSummary {
 
 export interface PatientListResponse {
   patients: PatientSummary[];
+}
+
+export interface PatientCreateRequest {
+  full_name: string;
+  age: number;
+  city: string;
+  pincode: string;
+  chronic_conditions: string[];
+  allergies: string[];
+  nurse_assisted_mode: boolean;
+  doctor_name: string;
+  caregiver_name: string;
+  daily_sodium_limit_mg: number;
+  doctor_telegram_chat_id?: string;
+  caregiver_telegram_chat_id?: string;
+}
+
+export interface CareModeUpdateResponse {
+  patient_id: string;
+  nurse_assisted_mode: boolean;
+  mode_label: "Caregiver-Led Mode" | "Nurse-Assisted Mode";
+  updated_at: string;
 }
 
 export interface ExcipientItem {
@@ -386,6 +412,48 @@ export interface NurseHireRequestAction {
   response_note?: string | null;
 }
 
+export interface NurseOption {
+  id: string;
+  name: string;
+  credentials: string;
+  experience_years: number;
+  specialty: string;
+}
+
+export interface NurseClinic {
+  id: string;
+  name: string;
+  category: string;
+  rating: number;
+  review_count: number;
+  city: string;
+  localities: string[];
+  languages: string[];
+  specializations: string[];
+  shift_types: string[];
+  visiting_rate_inr: number;
+  live_in_rate_inr: number;
+  verified_badges: string[];
+  nurses: NurseOption[];
+}
+
+export interface NurseClinicListResponse {
+  clinics: NurseClinic[];
+}
+
+export interface NurseHireRequestCreate {
+  patient_id: string;
+  clinic_id: string;
+  nurse_id: string;
+  caregiver_name: string;
+  specialization: string;
+  shift_type: "Scheduled Visiting Nurse" | "24/7 Live-In Nurse";
+  locality: string;
+  start_date: string;
+  care_notes: string;
+  treating_doctors: TreatingDoctorContact[];
+}
+
 export interface NurseProfile {
   id: string;
   name: string;
@@ -398,11 +466,82 @@ export interface NurseProfile {
   city: string;
 }
 
+export interface CaregiverProfile {
+  id: string;
+  name: string;
+  initials: string;
+  isSample: boolean;
+  relation: string;
+  age?: number;
+  gender?: string;
+  phone: string;
+  city: string;
+  pincode: string;
+  email: string;
+  password?: string;
+  patientIds: string[];
+  subtitle?: string;
+  createdAt?: string;
+}
+
+export interface CustomCaregiverSignupInput {
+  name: string;
+  age: number;
+  gender: string;
+  phone: string;
+  city: string;
+  pincode: string;
+  relation: string;
+  email: string;
+  password: string;
+}
+
 export interface PickedImageAsset {
   uri: string;
   fileName: string;
   mimeType: string;
   fileSize?: number;
+}
+
+export interface TelegramMessageRecord {
+  id: string;
+  patient_id?: string | null;
+  recipient_role: RecipientRole;
+  recipient_name: string;
+  chat_id: string;
+  alert_type: AlertType;
+  message_text: string;
+  delivery_status: DeliveryStatus;
+  error_detail?: string | null;
+  created_at: string;
+}
+
+export interface TelegramPreviewResponse {
+  telegram_mode: "live" | "simulated_offline";
+  total: number;
+  messages: TelegramMessageRecord[];
+}
+
+export interface TelegramClearResponse {
+  cleared: boolean;
+}
+
+export interface TelegramLiveUpdate {
+  title: string;
+  summary?: string | null;
+  severity?: Severity;
+  source?: string;
+  created_at?: string;
+}
+
+export interface TelegramLiveFeedResponse {
+  telegram_mode: "live" | "simulated_offline";
+  webhook_active: boolean;
+  bot_username: string;
+  bot_link: string;
+  connected_subscribers: number;
+  sync_version: number;
+  latest_update?: TelegramLiveUpdate | null;
 }
 
 export interface TelegramPingRequest {
@@ -428,6 +567,31 @@ export interface TelegramBotStatusResponse {
   bot_username: string;
   bot_link: string;
   connected_subscribers: number;
+  sync_version?: number;
+}
+
+export interface AssistantChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantChatRequest {
+  message: string;
+  history: AssistantChatTurn[];
+  user_role: "visitor" | "patient" | "caregiver" | "nurse";
+  patient_id?: string | null;
+  current_page?: string | null;
+}
+
+export interface AssistantChatResponse {
+  reply: string;
+  model_used: string;
+  patient_context_loaded: boolean;
+}
+
+export interface AssistantStatusResponse {
+  configured: boolean;
+  model: string;
 }
 
 export type NurseTabParamList = {
@@ -436,4 +600,12 @@ export type NurseTabParamList = {
   Excipients: undefined;
   Handoff: { initialView?: "handoff" | "timeline" } | undefined;
   SOS: undefined;
+};
+
+export type CaregiverTabParamList = {
+  HireNurse: undefined;
+  Excipients: undefined;
+  Vitals: undefined;
+  Timeline: undefined;
+  Alerts: undefined;
 };

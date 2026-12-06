@@ -1,5 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
+  ActorRole,
+  AssistantChatRequest,
+  AssistantChatResponse,
+  AssistantStatusResponse,
+  CareModeUpdateResponse,
   CareTimelineResponse,
   CatalogResponse,
   DriftEvaluateResponse,
@@ -8,11 +13,15 @@ import {
   ExcipientProfileResponse,
   ExcipientRemoveResponse,
   HealthResponse,
+  NurseClinicListResponse,
   NurseHireRequestAction,
+  NurseHireRequestCreate,
   NurseHireRequestListResponse,
   NurseHireRequestRecord,
+  PatientCreateRequest,
   PatientDetail,
   PatientListResponse,
+  PatientSummary,
   PickedImageAsset,
   ShiftHandoffCreateRequest,
   ShiftHandoffRecord,
@@ -20,8 +29,11 @@ import {
   SlidingScaleUpdateRequest,
   SlidingScaleUpdateResponse,
   TelegramBotStatusResponse,
+  TelegramClearResponse,
+  TelegramLiveFeedResponse,
   TelegramPingRequest,
   TelegramPingResponse,
+  TelegramPreviewResponse,
   VitalsHistoryResponse,
   VitalsLogCreateRequest,
   VitalsLogCreateResponse,
@@ -307,6 +319,52 @@ export const curaApi = {
 
   getPatient: (id: string) => request<PatientDetail>(`/patients/${encodeURIComponent(id)}`),
 
+  createPatient: (payload: PatientCreateRequest) =>
+    request<PatientSummary>("/patients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+
+  updateCareMode: (
+    patientId: string,
+    nurseAssistedMode: boolean,
+    updatedByRole: ActorRole = "caregiver"
+  ) =>
+    request<CareModeUpdateResponse>(
+      `/patients/${encodeURIComponent(patientId)}/care-mode`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nurse_assisted_mode: nurseAssistedMode,
+          updated_by_role: updatedByRole,
+        }),
+      }
+    ),
+
+  listBengaluruClinics: ({
+    q = "",
+    specialization = "",
+    shiftType = "",
+    locality = "",
+  }: {
+    q?: string;
+    specialization?: string;
+    shiftType?: string;
+    locality?: string;
+  } = {}) => {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set("q", q.trim());
+    if (specialization) params.set("specialization", specialization);
+    if (shiftType) params.set("shift_type", shiftType);
+    if (locality) params.set("locality", locality);
+    const qs = params.toString();
+    return request<NurseClinicListResponse>(
+      `/nurse-hiring/clinics${qs ? `?${qs}` : ""}`
+    );
+  },
+
   listNurseRequests: ({
     patientId = "",
     status = "",
@@ -321,6 +379,13 @@ export const curaApi = {
       `/nurse-hiring/requests${qs ? `?${qs}` : ""}`
     );
   },
+
+  createNurseRequest: (payload: NurseHireRequestCreate) =>
+    request<NurseHireRequestRecord>("/nurse-hiring/requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
 
   respondNurseRequest: (requestId: string, payload: NurseHireRequestAction) =>
     request<NurseHireRequestRecord>(
@@ -431,6 +496,28 @@ export const curaApi = {
       }
     ),
 
+  getTelegramPreview: ({
+    patientId = "",
+    recipientRole = "",
+    limit = 30,
+  }: {
+    patientId?: string;
+    recipientRole?: string;
+    limit?: number;
+  } = {}) => {
+    const params = new URLSearchParams();
+    if (patientId) params.set("patient_id", patientId);
+    if (recipientRole) params.set("recipient_role", recipientRole);
+    params.set("limit", String(limit));
+    return request<TelegramPreviewResponse>(`/telegram/preview?${params.toString()}`);
+  },
+
+  clearTelegramPreview: () =>
+    request<TelegramClearResponse>("/telegram/preview", { method: "DELETE" }),
+
+  getTelegramLiveFeed: (limit = 10) =>
+    request<TelegramLiveFeedResponse>(`/telegram/live-feed?limit=${limit}`),
+
   sendTelegramPing: (payload: TelegramPingRequest) =>
     request<TelegramPingResponse>("/telegram/ping", {
       method: "POST",
@@ -440,4 +527,13 @@ export const curaApi = {
 
   getTelegramBotStatus: () =>
     request<TelegramBotStatusResponse>("/telegram/bot-status"),
+
+  getAssistantStatus: () => request<AssistantStatusResponse>("/assistant/status"),
+
+  chatWithAssistant: (payload: AssistantChatRequest) =>
+    request<AssistantChatResponse>("/assistant/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
 };
