@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Download,
   HeartHandshake,
   Mail,
   Moon,
@@ -179,6 +180,18 @@ export default function LandingPage({
             >
               Sign up
             </button>
+
+            <a
+              href="https://github.com/rudraworkswcode/CURA/releases/download/v2.0.0/CURA-v2.0.0.apk"
+              download
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Download CURA Android App"
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary-soft/60 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary-soft transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Download App</span>
+            </a>
           </div>
         </div>
       </header>

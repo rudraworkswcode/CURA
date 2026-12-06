@@ -70,6 +70,52 @@ export const curaApi = {
     });
   },
 
+  analyzeExcipientImages: async (id, files, actorRole = "caregiver", saveToRegimen = true) => {
+    const form = new FormData();
+    for (const file of files) {
+      form.append("files", file);
+    }
+    form.append("actor_role", actorRole);
+    form.append("save_to_regimen", String(saveToRegimen));
+    try {
+      return await request(`/patients/${id}/excipients/analyze-images`, {
+        method: "POST",
+        body: form,
+      });
+    } catch (err) {
+      if (err?.status !== 404 || files.length <= 1) {
+        throw err;
+      }
+      let lastSuccess = null;
+      let lastErr = null;
+      const mergedMeds = [];
+      const seenBrands = new Set();
+      for (const file of files) {
+        try {
+          const single = await curaApi.analyzeExcipientImage(id, file, actorRole, saveToRegimen);
+          lastSuccess = single;
+          for (const med of single.analyzed_medications || []) {
+            const key = (med.brand_name || "").toLowerCase();
+            if (key && !seenBrands.has(key)) {
+              seenBrands.add(key);
+              mergedMeds.push(med);
+            }
+          }
+        } catch (singleErr) {
+          lastErr = singleErr;
+        }
+      }
+      if (!lastSuccess) {
+        throw lastErr || err;
+      }
+      return {
+        ...lastSuccess,
+        analyzed_medications: mergedMeds.length > 0 ? mergedMeds : lastSuccess.analyzed_medications,
+        clinical_notice: `Scanned ${files.length} prescription images (${mergedMeds.length} unique medicines matched). ${lastSuccess.clinical_notice || ""}`.trim(),
+      };
+    }
+  },
+
   getVitals: (id, days = 14) => request(`/patients/${id}/vitals?days=${days}`),
 
   logVitals: (id, payload) =>

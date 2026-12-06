@@ -33,8 +33,8 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [showAllOptions, setShowAllOptions] = useState(false);
   const [dosesPerDay, setDosesPerDay] = useState(1);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [previewItems, setPreviewItems] = useState([]);
   const [analysis, setAnalysis] = useState(null);
   const [busy, setBusy] = useState(false);
   const [removingId, setRemovingId] = useState("");
@@ -65,7 +65,7 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
     setAnalysis(null);
     setErrorState(null);
     setStatusMessage("");
-    setSelectedFile(null);
+    setSelectedFiles([]);
     loadProfile();
   }, [patient.id]);
 
@@ -76,14 +76,20 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
   }, [refreshKey]);
 
   useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl("");
+    if (selectedFiles.length === 0) {
+      setPreviewItems([]);
       return undefined;
     }
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [selectedFile]);
+    const items = selectedFiles.map((file) => ({
+      key: `${file.name}-${file.size}-${file.lastModified}`,
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setPreviewItems(items);
+    return () => {
+      items.forEach((item) => URL.revokeObjectURL(item.url));
+    };
+  }, [selectedFiles]);
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -123,28 +129,43 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
     });
   }, [catalog, brandName, showAllOptions]);
 
-  function handleSelectFile(file) {
+  function handleSelectFiles(fileList) {
     setErrorState(null);
     setStatusMessage("");
-    if (!file) {
-      setSelectedFile(null);
-      return;
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
+
+    const validIncoming = [];
+    for (const file of incoming) {
+      const validMime = file.type ? ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) : false;
+      const validExt = ALLOWED_IMAGE_EXT_RE.test(file.name || "");
+      if (!validMime && !validExt) {
+        setErrorState({
+          message: `Unsupported file format (${file.name}). Please select JPG, PNG, or WEBP images.`,
+          code: "INVALID_IMAGE_TYPE",
+        });
+        return;
+      }
+      validIncoming.push(file);
     }
-    const validMime = file.type ? ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) : false;
-    const validExt = ALLOWED_IMAGE_EXT_RE.test(file.name || "");
-    if (!validMime && !validExt) {
-      setSelectedFile(null);
-      setErrorState({
-        message: "Unsupported file format. Please select a JPG, PNG, or WEBP image.",
-        code: "INVALID_IMAGE_TYPE",
-      });
-      return;
-    }
-    setSelectedFile(file);
+
+    setSelectedFiles((prev) => {
+      const map = new Map(prev.map((f) => [`${f.name}-${f.size}-${f.lastModified}`, f]));
+      for (const f of validIncoming) {
+        map.set(`${f.name}-${f.size}-${f.lastModified}`, f);
+      }
+      return Array.from(map.values()).slice(0, 10);
+    });
   }
 
-  function clearSelectedFile() {
-    setSelectedFile(null);
+  function removeSelectedFile(targetKey) {
+    setSelectedFiles((prev) =>
+      prev.filter((f) => `${f.name}-${f.size}-${f.lastModified}` !== targetKey),
+    );
+  }
+
+  function clearSelectedFiles() {
+    setSelectedFiles([]);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (cameraInputRef.current) cameraInputRef.current.value = "";
   }
@@ -185,9 +206,9 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
 
   async function handleImageSubmit(e) {
     e.preventDefault();
-    if (!selectedFile) {
+    if (selectedFiles.length === 0) {
       setErrorState({
-        message: "Select or capture a prescription or medicine strip image (JPG, PNG, or WEBP) first.",
+        message: "Select or capture one or more prescription or medicine strip images (JPG, PNG, or WEBP) first.",
         code: "MISSING_IMAGE",
       });
       return;
@@ -196,7 +217,10 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
     setErrorState(null);
     setStatusMessage("");
     try {
-      const res = await curaApi.analyzeExcipientImage(patient.id, selectedFile, actorRole, true);
+      const res =
+        selectedFiles.length > 1
+          ? await curaApi.analyzeExcipientImages(patient.id, selectedFiles, actorRole, true)
+          : await curaApi.analyzeExcipientImage(patient.id, selectedFiles[0], actorRole, true);
       setAnalysis(res);
       await loadProfile();
       onDataMutated();
@@ -455,27 +479,40 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
             </form>
           ) : (
             <form onSubmit={handleImageSubmit} className="space-y-4">
-              <div className="border-2 border-dashed border-border rounded-xl p-5 bg-surface/40 space-y-3">
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleSelectFiles(e.dataTransfer?.files);
+                }}
+                className="border-2 border-dashed border-border rounded-xl p-5 bg-surface/40 space-y-3"
+              >
                 <div className="flex flex-col items-center text-center">
                   <Upload className="w-6 h-6 text-primary mb-1.5" />
                   <p className="text-sm font-medium text-ink">
-                    {selectedFile ? selectedFile.name : "Upload or capture a prescription / medicine strip photo"}
+                    {selectedFiles.length > 0
+                      ? `${selectedFiles.length} prescription / medicine photo${selectedFiles.length > 1 ? "s" : ""} queued for cross-verification`
+                      : "Upload or capture one or more prescription / medicine strip photos"}
                   </p>
                   <p className="text-xs text-muted mt-1">
-                    Accepts JPG, PNG, or WEBP · Gemini Vision extracts drug names only — zero LLM dosage math or drug
-                    swaps.
+                    Accepts multiple JPG, PNG, or WEBP images (up to 10) · Cross-verifies medicines across photos to
+                    compute Cumulative Polypharmacy Load.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                   <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border bg-card text-sm font-medium text-ink cursor-pointer hover:bg-surface">
                     <Upload className="w-4 h-4 text-primary" />
-                    Choose Image
+                    {selectedFiles.length > 0 ? "Add More Images" : "Choose Images"}
                     <input
                       ref={fileInputRef}
                       type="file"
+                      multiple
                       accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
+                      onChange={(e) => {
+                        handleSelectFiles(e.target.files);
+                        e.target.value = "";
+                      }}
                       className="hidden"
                     />
                   </label>
@@ -488,54 +525,80 @@ export default function ExcipientPanel({ patient, actorRole, refreshKey = 0, onD
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       capture="environment"
-                      onChange={(e) => handleSelectFile(e.target.files?.[0] || null)}
+                      onChange={(e) => {
+                        handleSelectFiles(e.target.files);
+                        e.target.value = "";
+                      }}
                       className="hidden"
                     />
                   </label>
                 </div>
 
-                {selectedFile && (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-2.5">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {previewUrl && (
-                        <img
-                          src={previewUrl}
-                          alt="Selected prescription preview"
-                          className="w-12 h-12 rounded-md object-cover border border-border shrink-0"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-ink truncate">{selectedFile.name}</p>
-                        <p className="text-[11px] text-muted">
-                          {(selectedFile.size / 1024).toFixed(1)} KB · {selectedFile.type || "image"}
-                        </p>
-                      </div>
+                {previewItems.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-xs text-muted px-1">
+                      <span>{previewItems.length} image{previewItems.length > 1 ? "s" : ""} ready</span>
+                      <button
+                        type="button"
+                        onClick={clearSelectedFiles}
+                        disabled={busy}
+                        className="inline-flex items-center gap-1 text-xs text-muted hover:text-danger"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Clear all
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={clearSelectedFile}
-                      disabled={busy}
-                      className="inline-flex items-center gap-1 text-xs text-muted hover:text-danger px-2 py-1 rounded"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      Clear
-                    </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {previewItems.map((item) => (
+                        <div
+                          key={item.key}
+                          className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-card p-2"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={item.url}
+                              alt={`Preview ${item.file.name}`}
+                              className="w-11 h-11 rounded-md object-cover border border-border shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-ink truncate">{item.file.name}</p>
+                              <p className="text-[11px] text-muted">
+                                {(item.file.size / 1024).toFixed(1)} KB
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeSelectedFile(item.key)}
+                            disabled={busy}
+                            aria-label={`Remove ${item.file.name}`}
+                            className="p-1 rounded text-muted hover:text-danger shrink-0"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-muted">
-                  Matched Indian drugs are cross-checked immediately against {patient.full_name}'s allergies and chronic
-                  conditions.
+                  Matched Indian drugs across all photos are cross-checked against {patient.full_name}'s allergies,
+                  chronic conditions, and cumulative polypharmacy load.
                 </span>
                 <button
                   type="submit"
-                  disabled={busy || !selectedFile}
+                  disabled={busy || selectedFiles.length === 0}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
                 >
                   {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {busy ? "Scanning with Gemini Vision..." : "Extract & Cross-Check"}
+                  {busy
+                    ? `Scanning ${selectedFiles.length} photo${selectedFiles.length > 1 ? "s" : ""}...`
+                    : selectedFiles.length > 1
+                    ? `Extract & Cross-Verify (${selectedFiles.length} photos)`
+                    : "Extract & Cross-Check"}
                 </button>
               </div>
             </form>

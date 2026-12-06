@@ -140,65 +140,81 @@ async def analyze_manual_excipients(
     return ExcipientAnalyzeResponse(**result)
 
 
-@router.post("/patients/{patient_id}/excipients/analyze-image", response_model=ExcipientAnalyzeResponse)
-async def analyze_prescription_image(
+async def _process_prescription_images(
+    files: list[UploadFile],
     patient_id: str,
-    file: UploadFile = File(...),
-    actor_role: ActorRole = Form(default="caregiver"),
-    save_to_regimen: bool = Form(default=True),
-    store: CuraStore = Depends(get_store),
+    actor_role: ActorRole,
+    save_to_regimen: bool,
+    store: CuraStore,
 ) -> ExcipientAnalyzeResponse:
     patient = require_patient(store, patient_id)
-    normalized_mime = resolve_image_mime_type(file.content_type, file.filename)
-    if not normalized_mime:
+    if not files:
         raise HTTPException(
             status_code=400,
-            detail={
-                "detail": "Uploaded file must be a JPG, PNG, or WEBP image.",
-                "error_code": "INVALID_IMAGE_TYPE",
-            },
+            detail={"detail": "Upload at least one JPG, PNG, or WEBP image.", "error_code": "MISSING_IMAGE"},
         )
-    image_bytes = await file.read()
-    if not image_bytes:
+    if len(files) > 10:
         raise HTTPException(
             status_code=400,
-            detail={"detail": "Uploaded image file is empty.", "error_code": "EMPTY_IMAGE"},
-        )
-    if len(image_bytes) > MAX_IMAGE_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail={
-                "detail": "Uploaded image exceeds the 10 MB size limit.",
-                "error_code": "IMAGE_TOO_LARGE",
-            },
+            detail={"detail": "You can upload up to 10 prescription images per scan.", "error_code": "TOO_MANY_IMAGES"},
         )
 
-    try:
-        extracted, used_mock = extract_medications_from_image(
-            image_bytes,
-            mime_type=normalized_mime,
-        )
-    except MissingGeminiApiKeyError as exc:
-        raise HTTPException(
-            status_code=exc.status_code,
-            detail={"detail": str(exc), "error_code": exc.error_code},
-        ) from exc
-    except OcrServiceError as exc:
-        raise HTTPException(
-            status_code=exc.status_code,
-            detail={"detail": str(exc), "error_code": exc.error_code},
-        ) from exc
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail={"detail": f"Gemini Vision OCR extraction failed: {exc}", "error_code": "OCR_FAILED"},
-        ) from exc
+    all_extracted: list[dict] = []
+    any_mock = False
 
-    if not extracted:
+    for file in files:
+        normalized_mime = resolve_image_mime_type(file.content_type, file.filename)
+        if not normalized_mime:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "detail": f"File '{file.filename or 'image'}' must be a JPG, PNG, or WEBP image.",
+                    "error_code": "INVALID_IMAGE_TYPE",
+                },
+            )
+        image_bytes = await file.read()
+        if not image_bytes:
+            raise HTTPException(
+                status_code=400,
+                detail={"detail": f"Uploaded image '{file.filename or 'image'}' is empty.", "error_code": "EMPTY_IMAGE"},
+            )
+        if len(image_bytes) > MAX_IMAGE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail={
+                    "detail": f"Uploaded image '{file.filename or 'image'}' exceeds the 10 MB size limit.",
+                    "error_code": "IMAGE_TOO_LARGE",
+                },
+            )
+
+        try:
+            extracted, used_mock = extract_medications_from_image(
+                image_bytes,
+                mime_type=normalized_mime,
+            )
+            any_mock = any_mock or used_mock
+            all_extracted.extend(extracted or [])
+        except MissingGeminiApiKeyError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail={"detail": str(exc), "error_code": exc.error_code},
+            ) from exc
+        except OcrServiceError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail={"detail": str(exc), "error_code": exc.error_code},
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail={"detail": f"Gemini Vision OCR extraction failed: {exc}", "error_code": "OCR_FAILED"},
+            ) from exc
+
+    if not all_extracted:
         raise HTTPException(
             status_code=422,
             detail={
-                "detail": "No recognisable drugs were detected in the uploaded image. Upload a clearer prescription or medicine strip photo.",
+                "detail": "No recognisable drugs were detected in the uploaded image(s). Upload clearer prescription or medicine strip photos.",
                 "error_code": "OCR_NO_MEDS_FOUND",
             },
         )
@@ -206,8 +222,9 @@ async def analyze_prescription_image(
     matched_items: list[dict] = []
     unmatched_names: list[str] = []
     seen_brands: set[str] = set()
+    seen_unmatched: set[str] = set()
 
-    for raw in extracted:
+    for raw in all_extracted:
         match = lookup_medication(raw["brand_name"], raw.get("active_salt"))
         if match:
             canonical_key = match["brand_name"].lower()
@@ -223,7 +240,10 @@ async def analyze_prescription_image(
                 }
             )
         else:
-            unmatched_names.append(raw["brand_name"])
+            name_key = raw["brand_name"].strip().lower()
+            if name_key and name_key not in seen_unmatched:
+                seen_unmatched.add(name_key)
+                unmatched_names.append(raw["brand_name"])
 
     if not matched_items:
         detected_preview = ", ".join(unmatched_names[:5])
@@ -245,9 +265,14 @@ async def analyze_prescription_image(
         actor_role=actor_role,
         extraction_source="ocr",
         ocr_used=True,
-        ocr_mock_fallback_used=used_mock,
+        ocr_mock_fallback_used=any_mock,
         save_to_regimen=save_to_regimen,
     )
+    if len(files) > 1:
+        result["clinical_notice"] = (
+            f"Cross-verified {len(files)} prescription images ({len(matched_items)} unique medicines matched). "
+            f"{result['clinical_notice']}"
+        )
     if unmatched_names:
         result["clinical_notice"] = (
             f"{result['clinical_notice']} Unrecognised OCR items skipped: {', '.join(unmatched_names)}."
@@ -262,8 +287,30 @@ async def analyze_prescription_image(
             message_text=(
                 f"[CURA OCR SCAN — CLEAR]\n"
                 f"Patient: {patient['full_name']}\n"
-                f"Extracted via Gemini Vision: {brands_str}\n"
+                f"Extracted via Gemini Vision ({len(files)} photo{'s' if len(files) > 1 else ''}): {brands_str}\n"
                 f"Status: No allergy or chronic-condition excipient conflicts detected."
             ),
         )
     return ExcipientAnalyzeResponse(**result)
+
+
+@router.post("/patients/{patient_id}/excipients/analyze-image", response_model=ExcipientAnalyzeResponse)
+async def analyze_prescription_image(
+    patient_id: str,
+    file: UploadFile = File(...),
+    actor_role: ActorRole = Form(default="caregiver"),
+    save_to_regimen: bool = Form(default=True),
+    store: CuraStore = Depends(get_store),
+) -> ExcipientAnalyzeResponse:
+    return await _process_prescription_images([file], patient_id, actor_role, save_to_regimen, store)
+
+
+@router.post("/patients/{patient_id}/excipients/analyze-images", response_model=ExcipientAnalyzeResponse)
+async def analyze_prescription_images(
+    patient_id: str,
+    files: list[UploadFile] = File(...),
+    actor_role: ActorRole = Form(default="caregiver"),
+    save_to_regimen: bool = Form(default=True),
+    store: CuraStore = Depends(get_store),
+) -> ExcipientAnalyzeResponse:
+    return await _process_prescription_images(files, patient_id, actor_role, save_to_regimen, store)

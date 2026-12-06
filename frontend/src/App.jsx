@@ -136,8 +136,10 @@ export default function App() {
         const firstAllowed = list.find((p) => allowedIds.has(p.id));
         setSelectedId(firstAllowed?.id || "");
       }
+      return list;
     } catch (err) {
       setApiError(`Backend unreachable at ${curaApi.baseUrl}: ${err.message}`);
+      return [];
     }
   }
 
@@ -365,7 +367,16 @@ export default function App() {
     if (targetPatientId) {
       setSelectedId(targetPatientId);
     }
-    await loadPatients(targetPatientId || patient?.id, nextUser);
+    const list = await loadPatients(targetPatientId || patient?.id, nextUser);
+    if (targetPatientId && !list.some((p) => p.id === targetPatientId)) {
+      setLiveToast({
+        severity: "critical",
+        title: "Patient record not found",
+        summary: "This care request references a patient record that is no longer in the database. Open an active patient's request to view rounds.",
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setActiveTab(targetTab);
     setRefreshKey((k) => k + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -512,17 +523,6 @@ export default function App() {
             >
               {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
-
-            {authUser.role !== "patient" && (
-              <a
-                href={curaApi.docsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden sm:inline-flex items-center gap-1 text-primary hover:underline font-medium px-1.5"
-              >
-                /docs <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
 
             <button
               type="button"
