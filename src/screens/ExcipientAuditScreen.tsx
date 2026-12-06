@@ -11,8 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
 import {
   AlertTriangle,
@@ -40,11 +39,8 @@ import {
   ExcipientAnalyzeResponse,
   ExcipientCategory,
   ExcipientProfileResponse,
-  NurseTabParamList,
   PickedImageAsset,
 } from "../types/cura";
-
-type Props = BottomTabScreenProps<NurseTabParamList, "Excipients">;
 
 function getCategoryStyle(category: ExcipientCategory | string, colors: CuraColors) {
   switch (category) {
@@ -61,15 +57,19 @@ function getCategoryStyle(category: ExcipientCategory | string, colors: CuraColo
   }
 }
 
-export function ExcipientAuditScreen({ navigation }: Props) {
+export function ExcipientAuditScreen() {
+  const navigation = useNavigation<{ navigate: (name: string) => void }>();
   const { colors } = useTheme();
   const {
+    activeRole,
     selectedPatient,
     refreshKey,
     isEmergencyLocked,
     notifyDataMutated,
     refreshPatients,
   } = useNurse();
+  const isCaregiver = activeRole === "caregiver";
+  const actorRole = isCaregiver ? "caregiver" : "nurse";
   const patientId = selectedPatient?.id || "";
 
   const [profile, setProfile] = useState<ExcipientProfileResponse | null>(null);
@@ -239,7 +239,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
     setShowAllOptions(false);
     try {
       const res = await curaApi.analyzeExcipientManual(selectedPatient.id, {
-        actor_role: "nurse",
+        actor_role: actorRole,
         brand_name: brandName.trim(),
         doses_per_day: Math.max(1, Math.min(12, Number(dosesPerDay) || 1)),
         save_to_regimen: true,
@@ -269,7 +269,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
       const res = await curaApi.analyzeExcipientImage(
         selectedPatient.id,
         selectedImage,
-        "nurse",
+        actorRole,
         true
       );
       setAnalysis(res);
@@ -335,7 +335,7 @@ export function ExcipientAuditScreen({ navigation }: Props) {
     }
   }
 
-  if (isEmergencyLocked) {
+  if (!isCaregiver && isEmergencyLocked) {
     return <SosLockedOverlay onOpenSOS={() => navigation.navigate("SOS")} />;
   }
 
@@ -374,10 +374,12 @@ export function ExcipientAuditScreen({ navigation }: Props) {
         />
       }
     >
-      <PatientContextStrip
-        showCaregiverLedNotice
-        onOpenCareRequests={() => navigation.navigate("Requests")}
-      />
+      {!isCaregiver && (
+        <PatientContextStrip
+          showCaregiverLedNotice
+          onOpenCareRequests={() => navigation.navigate("Requests")}
+        />
+      )}
 
       {/* Check Card */}
       <View

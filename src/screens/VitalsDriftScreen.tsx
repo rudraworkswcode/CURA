@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,14 +10,14 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import {
   Activity,
   AlertTriangle,
   Lock,
   ShieldCheck,
   TrendingUp,
+  Unlock,
 } from "lucide-react-native";
 import { curaApi, CuraApiError } from "../api/client";
 import { PatientContextStrip } from "../components/PatientContextStrip";
@@ -26,24 +27,25 @@ import { useTheme } from "../theme/ThemeContext";
 import { RADII } from "../theme/tokens";
 import {
   DriftEvaluateResponse,
-  NurseTabParamList,
   VitalsHistoryResponse,
   VitalsLogCreateResponse,
 } from "../types/cura";
 
-type Props = BottomTabScreenProps<NurseTabParamList, "Vitals">;
-
-export function VitalsDriftScreen({ navigation }: Props) {
+export function VitalsDriftScreen() {
+  const navigation = useNavigation<{ navigate: (name: string) => void }>();
   const { colors } = useTheme();
   const {
+    activeRole,
     selectedPatient,
     activeNurse,
+    activeCaregiver,
     refreshKey,
     isEmergencyLocked,
     markPatientDosageLocked,
     notifyDataMutated,
     refreshPatients,
   } = useNurse();
+  const isCaregiver = activeRole === "caregiver";
   const patientId = selectedPatient?.id || "";
 
   const [data, setData] = useState<VitalsHistoryResponse | null>(null);
@@ -145,8 +147,10 @@ export function VitalsDriftScreen({ navigation }: Props) {
     setErrorCode("");
     try {
       const res = await curaApi.logVitals(selectedPatient.id, {
-        logged_by_role: "nurse",
-        logged_by_name: activeNurse?.name || "Kavita Rao, RN",
+        logged_by_role: isCaregiver ? "caregiver" : "nurse",
+        logged_by_name: isCaregiver
+          ? activeCaregiver?.name || selectedPatient.caregiver_name
+          : activeNurse?.name || "Kavita Rao, RN",
         systolic_bp: sys,
         diastolic_bp: dia,
         fasting_glucose_mg_dl: glu,
@@ -169,6 +173,42 @@ export function VitalsDriftScreen({ navigation }: Props) {
     }
   }
 
+  // Caregiver web portal parity: Doctor Override dosage unlock (NEVER rendered in Nurse view)
+  function confirmCaregiverDoctorUnlock() {
+    if (!isCaregiver || !selectedPatient || !data?.sliding_scale_rules) return;
+    Alert.alert(
+      "Doctor Override",
+      `Clear dosage lock for ${selectedPatient.full_name} per ${selectedPatient.doctor_name}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Clear Lock",
+          style: "destructive",
+          onPress: async () => {
+            if (!data?.sliding_scale_rules) return;
+            setBusy(true);
+            setError("");
+            try {
+              await curaApi.updateSlidingScale(selectedPatient.id, {
+                approved_by_doctor:
+                  data.sliding_scale_rules.approved_by_doctor || selectedPatient.doctor_name,
+                unlock_dosage: true,
+                rules_json: data.sliding_scale_rules.rules_json,
+              });
+              await loadVitals();
+              await refreshPatients(selectedPatient.id, false);
+              notifyDataMutated(selectedPatient.id);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Unlock failed");
+            } finally {
+              setBusy(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
   async function handleDriftCheck() {
     if (!selectedPatient) return;
     setDriftBusy(true);
@@ -186,8 +226,8 @@ export function VitalsDriftScreen({ navigation }: Props) {
     }
   }
 
-  // Lock screen completely whenever SOS is triggered OR dosage safety lock is active
-  if (isEmergencyLocked || data?.dosage_locked) {
+  // Nurse view: lock screen completely whenever SOS is triggered OR dosage safety lock is active
+  if (!isCaregiver && (isEmergencyLocked || data?.dosage_locked)) {
     return <SosLockedOverlay onOpenSOS={() => navigation.navigate("SOS")} />;
   }
 
@@ -217,10 +257,12 @@ export function VitalsDriftScreen({ navigation }: Props) {
         />
       }
     >
-      <PatientContextStrip
-        showCaregiverLedNotice
-        onOpenCareRequests={() => navigation.navigate("Requests")}
-      />
+      {!isCaregiver && (
+        <PatientContextStrip
+          showCaregiverLedNotice
+          onOpenCareRequests={() => navigation.navigate("Requests")}
+        />
+      )}
 
       {/* Vitals Input */}
       <View
@@ -231,7 +273,9 @@ export function VitalsDriftScreen({ navigation }: Props) {
       >
         <View style={styles.titleRow}>
           <Activity size={16} color={colors.primary} />
-          <Text style={[styles.cardTitle, { color: colors.ink }]}>Vitals</Text>
+          <Text style={[styles.cardTitle, { color: colors.ink }]}>
+            {isCaregiver ? "Home Vitals" : "Vitals"}
+          </Text>
         </View>
 
         <View style={styles.inputGrid}>
@@ -277,27 +321,29 @@ export function VitalsDriftScreen({ navigation }: Props) {
         />
 
         <View style={styles.btnRow}>
-          <Pressable
-            onPress={() =>
-              setForm({
-                systolic_bp: "186",
-                diastolic_bp: "114",
-                fasting_glucose_mg_dl: "215",
-                spo2_percent: "96",
-                med_stock_days_remaining: "5",
-                notes: "Danger test",
-              })
-            }
-            style={[
-              styles.dangerPrefill,
-              { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
-            ]}
-          >
-            <AlertTriangle size={13} color={colors.danger} />
-            <Text style={[styles.dangerPrefillText, { color: colors.danger }]}>
-              Danger
-            </Text>
-          </Pressable>
+          {!isCaregiver && (
+            <Pressable
+              onPress={() =>
+                setForm({
+                  systolic_bp: "186",
+                  diastolic_bp: "114",
+                  fasting_glucose_mg_dl: "215",
+                  spo2_percent: "96",
+                  med_stock_days_remaining: "5",
+                  notes: "Danger test",
+                })
+              }
+              style={[
+                styles.dangerPrefill,
+                { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
+              ]}
+            >
+              <AlertTriangle size={13} color={colors.danger} />
+              <Text style={[styles.dangerPrefillText, { color: colors.danger }]}>
+                Danger
+              </Text>
+            </Pressable>
+          )}
 
           <Pressable
             onPress={handleLogSubmit}
@@ -308,7 +354,9 @@ export function VitalsDriftScreen({ navigation }: Props) {
             ]}
           >
             {busy && <ActivityIndicator size="small" color={colors.white} />}
-            <Text style={[styles.submitBtnText, { color: colors.white }]}>Log</Text>
+            <Text style={[styles.submitBtnText, { color: colors.white }]}>
+              {isCaregiver ? "Log Home Vitals" : "Log"}
+            </Text>
           </Pressable>
         </View>
 
@@ -381,7 +429,7 @@ export function VitalsDriftScreen({ navigation }: Props) {
         )}
       </View>
 
-      {/* Guardrails & Drift (Unlock intentionally removed — SOS page only) */}
+      {/* Guardrails & Drift (Nurse unlock removed — SOS page only; Caregiver matches web override) */}
       <View
         style={[
           styles.card,
@@ -421,6 +469,22 @@ export function VitalsDriftScreen({ navigation }: Props) {
               </Text>
             </View>
           </View>
+        )}
+
+        {isCaregiver && (data?.dosage_locked || selectedPatient.dosage_locked) && (
+          <Pressable
+            onPress={confirmCaregiverDoctorUnlock}
+            disabled={busy}
+            style={[
+              styles.submitBtn,
+              { backgroundColor: "#b91c1c", opacity: busy ? 0.6 : 1 },
+            ]}
+          >
+            <Unlock size={14} color={colors.white} />
+            <Text style={[styles.submitBtnText, { color: colors.white }]}>
+              Doctor Override: Clear Dosage Lock
+            </Text>
+          </Pressable>
         )}
 
         <Pressable
@@ -534,12 +598,16 @@ export function VitalsDriftScreen({ navigation }: Props) {
                 <View style={styles.logTop}>
                   <Text style={[styles.metricMain, { color: colors.ink }]}>
                     {log.systolic_bp}/{log.diastolic_bp} · {log.fasting_glucose_mg_dl} ·{" "}
-                    {log.spo2_percent}%
+                    {log.spo2_percent}% · {log.med_stock_days_remaining}d
                   </Text>
                   <Text style={[styles.logDate, { color: colors.muted }]}>
                     {new Date(log.recorded_at).toLocaleDateString()}
                   </Text>
                 </View>
+
+                <Text style={[styles.logDate, { color: colors.muted }]}>
+                  {log.logged_by_name} ({log.logged_by_role})
+                </Text>
 
                 <View style={[styles.rulePill, { backgroundColor: bg }]}>
                   <Text style={[styles.ruleText, { color: fg }]} numberOfLines={1}>

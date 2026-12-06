@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Check, Lock, RefreshCw, ShieldAlert, X } from "lucide-react-native";
+import { Check, Lock, Plus, RefreshCw, ShieldAlert, X } from "lucide-react-native";
 import { useNurse } from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
 import { RADII } from "../theme/tokens";
@@ -16,14 +16,18 @@ import { RADII } from "../theme/tokens";
 export function PatientPickerModal() {
   const { colors } = useTheme();
   const {
-    patients,
+    activeRole,
+    visiblePatients,
     selectedPatientId,
     patientsLoading,
     patientPickerOpen,
     setPatientPickerOpen,
+    setAddingPatient,
     selectPatient,
     refreshPatients,
   } = useNurse();
+
+  const isCaregiver = activeRole === "caregiver";
 
   return (
     <Modal
@@ -45,9 +49,23 @@ export function PatientPickerModal() {
         >
           <View style={[styles.sheetHeader, { borderBottomColor: colors.border }]}>
             <Text style={[styles.sheetTitle, { color: colors.ink }]}>
-              Patients ({patients.length})
+              Patients ({visiblePatients.length})
             </Text>
             <View style={styles.headerActions}>
+              {isCaregiver && (
+                <Pressable
+                  onPress={() => {
+                    setPatientPickerOpen(false);
+                    setAddingPatient(true);
+                  }}
+                  style={[
+                    styles.smallIconBtn,
+                    { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+                  ]}
+                >
+                  <Plus size={15} color={colors.primary} />
+                </Pressable>
+              )}
               <Pressable
                 onPress={() => refreshPatients(selectedPatientId, false)}
                 disabled={patientsLoading}
@@ -78,12 +96,12 @@ export function PatientPickerModal() {
             style={styles.listScroll}
             contentContainerStyle={styles.listContent}
           >
-            {patients.length === 0 ? (
+            {visiblePatients.length === 0 ? (
               <Text style={[styles.emptyText, { color: colors.muted }]}>
                 {patientsLoading ? "Syncing..." : "No patients"}
               </Text>
             ) : (
-              patients.map((p) => {
+              visiblePatients.map((p) => {
                 const selected = p.id === selectedPatientId;
                 return (
                   <Pressable

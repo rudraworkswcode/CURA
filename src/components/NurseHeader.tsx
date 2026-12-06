@@ -6,10 +6,13 @@ import {
   Lock,
   LogOut,
   Moon,
+  Plus,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   WifiOff,
+  X,
 } from "lucide-react-native";
 import { useNurse } from "../context/NurseContext";
 import { useTheme } from "../theme/ThemeContext";
@@ -20,25 +23,38 @@ export function NurseHeader() {
   const insets = useSafeAreaInsets();
   const { colors, isDark, toggleTheme } = useTheme();
   const {
+    activeRole,
     activeNurse,
+    activeCaregiver,
     selectedPatient,
-    patients,
+    visiblePatients,
     patientsLoading,
     apiError,
     health,
     sosTriggered,
     isEmergencyLocked,
+    liveBot,
+    liveToast,
+    dismissLiveToast,
     setPatientPickerOpen,
     setSettingsOpen,
+    setAddingPatient,
+    setAssistantOpen,
     notifyDataMutated,
     signOut,
   } = useNurse();
+
+  const isCaregiver = activeRole === "caregiver";
+  const displayName = isCaregiver ? activeCaregiver?.name : activeNurse?.name;
 
   const statusDotColor = apiError
     ? colors.danger
     : health
     ? colors.safe
     : colors.warn;
+
+  const showCaregiverDosageLock =
+    isCaregiver && Boolean(selectedPatient?.dosage_locked);
 
   return (
     <View style={{ backgroundColor: colors.card }}>
@@ -55,27 +71,45 @@ export function NurseHeader() {
         <View style={styles.topRow}>
           <View style={styles.brandGroup}>
             <CuraWordmark height={17} color={colors.ink} />
-            {activeNurse && (
+            {Boolean(displayName) && (
               <View
                 style={[
                   styles.rolePill,
-                  {
-                    backgroundColor: colors.tiffanySoft,
-                    borderColor: colors.tiffany,
-                  },
+                  isCaregiver
+                    ? { backgroundColor: colors.burntSoft, borderColor: colors.burnt }
+                    : {
+                        backgroundColor: colors.tiffanySoft,
+                        borderColor: colors.tiffany,
+                      },
                 ]}
               >
                 <Text
-                  style={[styles.rolePillText, { color: colors.ink }]}
+                  style={[
+                    styles.rolePillText,
+                    { color: isCaregiver ? colors.burnt : colors.ink },
+                  ]}
                   numberOfLines={1}
                 >
-                  {activeNurse.name}
+                  {displayName}
                 </Text>
               </View>
             )}
           </View>
 
           <View style={styles.actionsGroup}>
+            {isCaregiver && (
+              <Pressable
+                onPress={() => setAssistantOpen(true)}
+                accessibilityLabel="CURA AI"
+                style={[
+                  styles.iconButton,
+                  { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+                ]}
+              >
+                <Sparkles size={13} color={colors.primary} />
+              </Pressable>
+            )}
+
             <Pressable
               onPress={() => notifyDataMutated()}
               disabled={patientsLoading}
@@ -133,62 +167,83 @@ export function NurseHeader() {
           </View>
         </View>
 
-        <Pressable
-          onPress={() => setPatientPickerOpen(true)}
-          accessibilityLabel="Select patient"
-          style={[
-            styles.patientSelector,
-            {
-              backgroundColor: colors.surface,
-              borderColor: isEmergencyLocked ? "#b91c1c" : colors.border,
-            },
-          ]}
-        >
-          <Text
-            style={[styles.patientSelectorName, { color: colors.ink }]}
-            numberOfLines={1}
+        <View style={styles.patientRow}>
+          <Pressable
+            onPress={() => setPatientPickerOpen(true)}
+            accessibilityLabel="Select patient"
+            style={[
+              styles.patientSelector,
+              {
+                backgroundColor: colors.surface,
+                borderColor:
+                  isEmergencyLocked || showCaregiverDosageLock
+                    ? "#b91c1c"
+                    : colors.border,
+              },
+            ]}
           >
-            {selectedPatient
-              ? `${selectedPatient.full_name} · ${selectedPatient.age}`
-              : patientsLoading
-              ? "Syncing..."
-              : `Patients (${patients.length})`}
-          </Text>
+            <Text
+              style={[styles.patientSelectorName, { color: colors.ink }]}
+              numberOfLines={1}
+            >
+              {selectedPatient
+                ? `${selectedPatient.full_name} · ${selectedPatient.age}`
+                : patientsLoading
+                ? "Syncing..."
+                : `Patients (${visiblePatients.length})`}
+            </Text>
 
-          <View style={styles.patientSelectorRight}>
-            {selectedPatient && (
-              <View
-                style={[
-                  styles.careModeBadge,
-                  {
-                    backgroundColor: selectedPatient.nurse_assisted_mode
-                      ? colors.tiffanySoft
-                      : colors.slateSoft,
-                    borderColor: selectedPatient.nurse_assisted_mode
-                      ? colors.tiffany
-                      : colors.border,
-                  },
-                ]}
-              >
-                <Text
+            <View style={styles.patientSelectorRight}>
+              {selectedPatient && (
+                <View
                   style={[
-                    styles.careModeBadgeText,
+                    styles.careModeBadge,
                     {
-                      color: selectedPatient.nurse_assisted_mode
-                        ? colors.ink
-                        : colors.muted,
+                      backgroundColor: selectedPatient.nurse_assisted_mode
+                        ? colors.tiffanySoft
+                        : colors.slateSoft,
+                      borderColor: selectedPatient.nurse_assisted_mode
+                        ? colors.tiffany
+                        : colors.border,
                     },
                   ]}
                 >
-                  {selectedPatient.nurse_assisted_mode ? "Nurse-Assisted" : "Caregiver-Led"}
-                </Text>
-              </View>
-            )}
-            <ChevronDown size={15} color={colors.muted} />
-          </View>
-        </Pressable>
+                  <Text
+                    style={[
+                      styles.careModeBadgeText,
+                      {
+                        color: selectedPatient.nurse_assisted_mode
+                          ? colors.ink
+                          : colors.muted,
+                      },
+                    ]}
+                  >
+                    {selectedPatient.nurse_assisted_mode
+                      ? "Nurse-Assisted"
+                      : "Caregiver-Led"}
+                  </Text>
+                </View>
+              )}
+              <ChevronDown size={15} color={colors.muted} />
+            </View>
+          </Pressable>
+
+          {isCaregiver && (
+            <Pressable
+              onPress={() => setAddingPatient(true)}
+              accessibilityLabel="Add patient"
+              style={[
+                styles.addPatientBtn,
+                { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+              ]}
+            >
+              <Plus size={14} color={colors.primary} />
+            </Pressable>
+          )}
+        </View>
       </View>
 
+      {/* Nurse Emergency / Dosage Lock Banner (SOS-only unlock) */}
       {isEmergencyLocked && (
         <View style={[styles.dosageLockBanner, { backgroundColor: "#b91c1c" }]}>
           <Lock size={13} color={colors.white} />
@@ -197,6 +252,52 @@ export function NurseHeader() {
               ? "SOS TRIGGERED · UNLOCK IN SOS ONLY"
               : "DOSAGE LOCKED · UNLOCK IN SOS ONLY"}
           </Text>
+        </View>
+      )}
+
+      {/* Caregiver Global Dosage Lock Banner (Web Portal Parity) */}
+      {showCaregiverDosageLock && selectedPatient && (
+        <View style={[styles.dosageLockBanner, { backgroundColor: "#b91c1c" }]}>
+          <Lock size={13} color={colors.white} />
+          <Text style={[styles.dosageLockText, { color: colors.white }]} numberOfLines={1}>
+            DOSAGE LOCKED · {selectedPatient.full_name} · {selectedPatient.doctor_name}
+          </Text>
+        </View>
+      )}
+
+      {/* Caregiver Live @cura1bot Sync Toast */}
+      {isCaregiver && liveToast && (
+        <View
+          style={[
+            styles.liveToastBanner,
+            {
+              backgroundColor:
+                liveToast.severity === "critical" ? colors.dangerSoft : colors.primarySoft,
+              borderBottomColor:
+                liveToast.severity === "critical" ? colors.dangerBorder : colors.tiffany,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.liveToastText,
+              {
+                color:
+                  liveToast.severity === "critical" ? colors.dangerText : colors.ink,
+              },
+            ]}
+            numberOfLines={2}
+          >
+            {liveToast.source === "telegram_bot" ? `@${liveBot.bot_username}: ` : ""}
+            {liveToast.title}
+            {liveToast.summary ? ` — ${liveToast.summary}` : ""}
+          </Text>
+          <Pressable onPress={dismissLiveToast} hitSlop={8}>
+            <X
+              size={14}
+              color={liveToast.severity === "critical" ? colors.dangerText : colors.ink}
+            />
+          </Pressable>
         </View>
       )}
 
@@ -299,7 +400,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
+  patientRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
   patientSelector: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -308,6 +415,14 @@ const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     borderWidth: 1,
     gap: 8,
+  },
+  addPatientBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   patientSelectorName: {
     flex: 1,
@@ -340,6 +455,20 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     fontWeight: "800",
+  },
+  liveToastBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    gap: 8,
+  },
+  liveToastText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: "600",
   },
   apiErrorBanner: {
     flexDirection: "row",
